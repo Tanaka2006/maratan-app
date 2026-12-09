@@ -76,6 +76,7 @@ function SpotDetails({ spot }: { spot: ResearchSpot }) {
   return <details className="detail-disclosure spot-more">
     <summary>場所・出典</summary>
     <div className="disclosure-body">
+      {spot.sourceKind === "unofficial" && spot.relationship ? <p>作品では：{spot.relationship}</p> : null}
       {spotNotes(spot).map((note) => <p key={note.tag}>{note.detail}</p>)}
       <div className="disclosure-links">
         <a href={placeUrl(spot)} target="_blank" rel="noreferrer">Googleマップで場所を見る ↗</a>

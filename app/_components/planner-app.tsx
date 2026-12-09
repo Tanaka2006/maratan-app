@@ -317,7 +317,8 @@ export default function PlannerApp({ researchCatalog, publishedWorks, initialCou
             <ul>
               <li>寄り道の紹介文の一部は AI（Gemini）が作成しています</li>
               <li><a href={seichiSubmitUrl()} target="_blank" rel="noreferrer">聖地の情報を送る</a></li>
-              <li>「非公式」の聖地は、ファンが見つけて発信した場所です。見つけた人の投稿を出典にしています</li>
+              <li><a href="https://github.com/Tanaka2006/maratan-app/issues/new?title=%E6%8E%B2%E8%BC%89%E5%86%85%E5%AE%B9%E3%81%AE%E8%A8%82%E6%AD%A3%E3%83%BB%E5%89%8A%E9%99%A4%E3%81%AE%E4%BE%9D%E9%A0%BC" target="_blank" rel="noreferrer">掲載内容の訂正・削除の依頼</a></li>
+              <li>「非公式」の聖地は、ファンが見つけて発信した場所です。見つけた人の投稿へのリンクとクレジットで紹介しています</li>
               <li><a href="https://github.com/Tanaka2006/maratan-app" target="_blank" rel="noreferrer">ソースコード（GitHub）</a></li>
             </ul>
           </nav>

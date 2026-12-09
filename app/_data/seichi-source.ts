@@ -10,7 +10,7 @@ export type SourceKind = "official" | "unofficial";
 export type Discoverer = { name: string; url?: string };
 
 export const UNOFFICIAL_LABEL = "非公式";
-export const UNOFFICIAL_DETAIL = "ファンが見つけて発信した場所です。作品の公式や自治体の発表ではありません。";
+export const UNOFFICIAL_DETAIL = "ファンが見つけて発信した情報をもとにした場所です。作品の公式や自治体の発表は確認できていません。";
 
 /** 聖地の情報を送ってもらうフォーム（GitHub の Issue フォーム）。作品名と地域を入力済みにして開く。 */
 export function seichiSubmitUrl(prefill: { work?: string; region?: string } = {}) {
