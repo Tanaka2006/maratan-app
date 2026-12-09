@@ -8,8 +8,7 @@ export const runtime = "nodejs";
 
 // 「うに」「地酒」「和菓子」などのキーワードで、聖地がある地域の地元の店・施設を探し、
 // その地域の聖地（作品）へ進めるようにする。
-// 1) DB に登録した寄り道（verified_local_detours）を部分一致で探す
-// 2) Gemini が「そのキーワードが名物の地域」をアプリの対応地域の中から選び、Places API で実在の店を探す
+// Gemini が「そのキーワードが名物の地域」をアプリの対応地域の中から選び、Places API で実在の店を探す
 // AI には店名を作らせず、店はすべて Places API の検索結果から出す。
 
 type Detour = { id: string; name: string; region: string; category: string; local_relevance: string;
@@ -76,26 +75,6 @@ async function geminiRegions(query: string, regions: readonly string[], geminiKe
   return null;
 }
 
-async function databaseDetours(query: string): Promise<Detour[]> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return [];
-  const category = categoryForWord(query);
-  const conditions = [`name.ilike.*${query}*`, `local_relevance.ilike.*${query}*`, ...(category ? [`category.eq.${category}`] : [])];
-  try {
-    const endpoint = new URL(`${url}/rest/v1/verified_local_detours`);
-    endpoint.searchParams.set("select", "id,name,region,category,local_relevance");
-    endpoint.searchParams.set("published", "eq.true");
-    endpoint.searchParams.set("or", `(${conditions.join(",")})`);
-    endpoint.searchParams.set("order", "name.asc");
-    endpoint.searchParams.set("limit", String(MAX_RESULTS));
-    const response = await fetch(endpoint, { headers: { apikey: key }, cache: "no-store", signal: AbortSignal.timeout(7000) });
-    if (!response.ok) return [];
-    const rows = await response.json() as Array<{ id: string; name: string; region: string; category: string; local_relevance: string }>;
-    return Array.isArray(rows) ? rows.map((row) => ({ ...row, local_relevance: row.local_relevance ?? "", placeId: null, mapsUri: null, address: null })) : [];
-  } catch { return []; }
-}
-
 export async function GET(request: Request) {
   const raw = (new URL(request.url).searchParams.get("q") ?? "").trim();
   if (raw.length < 1 || raw.length > 40) return Response.json({ error: "キーワードは1〜40文字で入力してください。" }, { status: 400 });
@@ -112,12 +91,9 @@ export async function GET(request: Request) {
   const regions = [...worksByRegion.keys()];
 
   const placesKey = placesApiKey();
-  const [fromDatabase, aiRegions] = await Promise.all([
-    databaseDetours(query),
-    placesKey ? geminiRegions(query, regions, process.env.GEMINI_API_KEY ?? "") : Promise.resolve(null),
-  ]);
+  const aiRegions = placesKey ? await geminiRegions(query, regions, process.env.GEMINI_API_KEY ?? "") : null;
 
-  const found: Detour[] = [...fromDatabase];
+  const found: Detour[] = [];
   let searchedRegions: string[] = [];
   if (placesKey) {
     const category = categoryForWord(query);
@@ -154,7 +130,6 @@ export async function GET(request: Request) {
     return true;
   }).slice(0, MAX_RESULTS).map((detour) => ({ detour, works: worksByRegion.get(detour.region) ?? [] }));
 
-  if (!results.length && !placesKey && !process.env.NEXT_PUBLIC_SUPABASE_URL)
-    return serviceUnavailable("お店の検索", "GOOGLE_PLACES_API_KEY と Supabase の環境変数が未設定");
+  if (!placesKey) return serviceUnavailable("お店の検索", "GOOGLE_PLACES_API_KEY / GOOGLE_ROUTES_API_KEY が未設定");
   return Response.json({ results, regions: searchedRegions }, { headers: { "Cache-Control": "no-store" } });
 }

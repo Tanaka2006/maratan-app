@@ -64,7 +64,7 @@ export default function AniListLookup({ query, onOpenMap }: {
     try {
       const response = await fetch(`/api/anilist/match?id=${media.id}`, { signal: controller.signal });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "作品DBとの照合に失敗しました。");
+      if (!response.ok) throw new Error(data.error || "作品の照合に失敗しました。");
       setMatch(data as AniListMatch);
       setMatchPhase("idle");
     } catch {

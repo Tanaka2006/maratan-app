@@ -13,7 +13,7 @@ npm install
 npm run dev     # http://localhost:3000
 npm test        # データ・分類・経路計算のテスト
 npm run lint
-npm run check:apis  # .env.local のキーで Supabase・Places・Routes・Gemini に接続できるか確認
+npm run check:apis  # .env.local のキーで Places・Routes・Gemini に接続できるか確認
 ```
 
 ## 何ができるか（要件の軸）
@@ -22,7 +22,7 @@ npm run check:apis  # .env.local のキーで Supabase・Places・Routes・Gemin
 
 | 作品一覧の表示 | 聖地の位置 | 移動時間の目安 | 地域の寄り道 | 区間ごとのGoogleマップ |
 |---|---|---|---|---|
-| 「地図・所要時間あり」の地域 | DB の確認済み座標 | Routes API で計算 | Gemini＋Googleマップで探して追加・再計算 | あり |
+| 「所要時間つき」の地域 | 同梱データの確認済み座標 | Routes API で計算 | Gemini＋Googleマップで探して追加・再計算 | あり |
 | それ以外の地域（調査リスト） | Places API の検索で推定 | Googleマップで確認 | Gemini＋Googleマップで探して訪問順に差し込み | あり |
 
 最初の地点までと最後の地点からの移動は、どちらの場合も計画に含めません。
@@ -42,18 +42,16 @@ Gemini の「Google マップ グラウンディング」（寄り道探し）�
 
 | 変数 | 用途 | 置き場所 |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 作品・聖地データベース | `.env.local` |
 | `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY` / `NEXT_PUBLIC_GOOGLE_MAP_ID` | 聖地マップの表示。未設定時は OpenStreetMap を表示 | `.env.local` |
 | `GOOGLE_ROUTES_API_KEY` | 地点間の移動時間の計算（サーバー専用） | `.env` |
 | `GEMINI_API_KEY` / `GEMINI_MODEL` | 「食・お店から探す」の名物の地域選びと、地域の寄り道の紹介文（サーバー専用） | `.env` |
 | `GEMINI_DETOUR_MODEL` | 地域の寄り道を Google マップ グラウンディングで探すモデル（既定 `gemini-3.5-flash`、使えなければ `gemini-2.5-flash`） | `.env` |
 | `GOOGLE_PLACES_API_KEY` | 寄り道の実在・位置・営業状態の確認と、調査リストの地点の位置検索（Places API (New)。未設定時は `GOOGLE_ROUTES_API_KEY` を使う） | `.env` |
 
-Supabase が使えないときは、同梱の調査データ（`app/_data/*-preview.json`）で作品一覧を表示します。調査データの取り込み手順は [docs/research-csv-import.md](docs/research-csv-import.md) にあります。
+作品・聖地のデータはデータベースを使わず、アプリに同梱した JSON（`app/_data/`）で持っています。データの持ち方と、確認済みの聖地を追加する手順は [docs/research-csv-import.md](docs/research-csv-import.md) にあります。
 
 ## 本番運用のメモ
 
-- **Supabase の一時停止**：無料プランのプロジェクトは、しばらくアクセスがないと一時停止します。停止すると「所要時間つき」のコースと AniList の照合が使えなくなります。`vercel.json` の cron で 1 日 1 回 `/api/works` を呼んで停止を防いでいますが、すでに停止している場合は Supabase のダッシュボードから再開してください。
 - **外部 API の使いすぎ対策**：各 API ルートの回数制限（`app/_data/api-guard.ts`）はメモリ上の簡易版で、サーバーレスではインスタンスごとにしか効きません。Google Cloud でキーに「HTTP リファラー／API の制限」をかけ、予算アラートを設定してください。必要なら Vercel Firewall のレート制限ルールも追加します。
 - **エラーの確認**：設定不足や外部 API の失敗は、利用者には「一時的に使えません」とだけ表示し、原因は `[machipo]` から始まるログとして Vercel の Logs に出します。
 - **「食・お店から探す」の予備**：Gemini が使えないときも、例のキーワード（うに・地酒・和菓子など）は `app/_data/food-search.ts` の `KEYWORD_REGION_HINTS` で名物の地域を選びます。

@@ -3,6 +3,7 @@ import { cache } from "react";
 import PlannerApp from "./_components/planner-app";
 import { readCourseUrl } from "./_data/course-url";
 import { loadResearchWorks } from "./_data/research-works";
+import { publishedWorks } from "./_data/verified-store";
 
 // generateMetadata とページ本体で同じ一覧を使う（1回のリクエストで2回取得しない）。
 const loadCatalog = cache(loadResearchWorks);
@@ -32,5 +33,5 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 export default async function Home({ searchParams }: Props) {
   const [researchCatalog, params] = await Promise.all([loadCatalog(), searchParams]);
-  return <PlannerApp researchCatalog={researchCatalog} initialCourse={Boolean(courseTarget(params))} />;
+  return <PlannerApp researchCatalog={researchCatalog} publishedWorks={publishedWorks()} initialCourse={Boolean(courseTarget(params))} />;
 }

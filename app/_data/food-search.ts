@@ -50,7 +50,7 @@ export function pickKnownRegions(raw: unknown, regions: readonly string[], max =
   return [...new Set(list.filter((item): item is string => typeof item === "string" && known.has(item.trim())).map((item) => item.trim()))].slice(0, max);
 }
 
-/** 検索語を Google や DB の検索に安全に渡せる形にする。 */
+/** 検索語を Google の検索に安全に渡せる形にする。 */
 export function cleanQuery(query: string) {
   return query.normalize("NFKC").replace(/[,()*%\\"'.:;]/g, " ").replace(/\s+/g, " ").trim();
 }

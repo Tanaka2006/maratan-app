@@ -60,21 +60,18 @@ function workLabel(work: ResearchWork) {
   return `${workTypeLabel(work)}${version ? `・${version}` : ""}`;
 }
 
-export default function PlannerApp({ researchCatalog, initialCourse = false }: { researchCatalog: ResearchCatalog; initialCourse?: boolean }) {
+export default function PlannerApp({ researchCatalog, publishedWorks, initialCourse = false }: { researchCatalog: ResearchCatalog; publishedWorks: PublishedWork[]; initialCourse?: boolean }) {
   const [search, setSearch] = useState("");
   const [searchMode, setSearchMode] = useState<"works" | "detours">("works");
   const [genreFilter, setGenreFilter] = useState<GenreFilter>("すべて");
   const [selection, setSelection] = useState<VerifiedSelection | null>(null);
   const [researchSelection, setResearchSelection] = useState<{ work: ResearchWork; region: string; options?: CourseOptions } | null>(null);
-  const [publishedWorks, setPublishedWorks] = useState<PublishedWork[]>([]);
-  const [publishedStatus, setPublishedStatus] = useState<"loading" | "ready" | "error">("loading");
   const [openingKey, setOpeningKey] = useState("");
   const [openError, setOpenError] = useState("");
   const [showAll, setShowAll] = useState(false);
   // 共有リンク（?work=…&region=…）で開いたときは、コースを開き終えるまで一覧を出さない（一瞬一覧が見えてしまうのを防ぐ）。
   const [restoring, setRestoring] = useState(initialCourse);
   const listScroll = useRef(0);
-  const publishedRef = useRef<PublishedWork[]>([]);
 
   const query = normalizeSearch(search.trim());
   const publishedById = useMemo(() => new Map(publishedWorks.map((work) => [work.id, work])), [publishedWorks]);
@@ -115,7 +112,7 @@ export default function PlannerApp({ researchCatalog, initialCourse = false }: {
   const loadWork = useCallback(async (workId: string, region: string, options: CourseOptions = {}) => {
     setOpenError("");
     const work = researchCatalog.works.find((item) => item.id === workId);
-    const published = publishedRef.current.find((item) => item.id === workId);
+    const published = publishedWorks.find((item) => item.id === workId);
     if (published?.regions.includes(region)) {
       setOpeningKey(`${workId}/${region}`);
       try {
@@ -139,7 +136,7 @@ export default function PlannerApp({ researchCatalog, initialCourse = false }: {
     }
     setOpenError("指定された作品・地域が見つかりませんでした。一覧から選び直してください。");
     return false;
-  }, [researchCatalog.works, showCourse]);
+  }, [researchCatalog.works, publishedWorks, showCourse]);
 
   async function openWork(workId: string, region: string, options: CourseOptions = {}) {
     listScroll.current = window.scrollY;
@@ -147,32 +144,16 @@ export default function PlannerApp({ researchCatalog, initialCourse = false }: {
     if (opened) window.history.pushState({ machipo: true }, "", courseUrl(workId, region, options));
   }
 
-  // 対応作品を取得したあと、共有URL・再読み込みで指定された画面を開く。
+  // 共有URL・再読み込みで指定された画面を開く。
   useEffect(() => {
-    const controller = new AbortController();
-    function openFromUrl() {
-      const target = readUrl();
-      if (!target) { setRestoring(false); return; }
-      void loadWork(target.workId, target.region, target.options).then((opened) => {
-        if (!opened) window.history.replaceState(null, "", window.location.pathname);
-        setRestoring(false);
-      });
-    }
-    fetch("/api/works", { signal: controller.signal }).then(async (response) => {
-      if (!response.ok) throw new Error("対応作品を取得できませんでした。");
-      return response.json();
-    }).then((data) => {
-      const works: PublishedWork[] = Array.isArray(data.works) ? data.works : [];
-      publishedRef.current = works;
-      setPublishedWorks(works);
-      setPublishedStatus("ready");
-      openFromUrl();
-    }).catch(() => {
-      if (controller.signal.aborted) return;
-      setPublishedStatus("error");
-      openFromUrl();
+    const target = readUrl();
+    // initialCourse はサーバーが同じ URL から決めているので、指定がなければ restoring は最初から false。
+    if (!target) return;
+    // 描画が終わってから開く（effect の中で同期的に state を変えない）。
+    void Promise.resolve().then(() => loadWork(target.workId, target.region, target.options)).then((opened) => {
+      if (!opened) window.history.replaceState(null, "", window.location.pathname);
+      setRestoring(false);
     });
-    return () => controller.abort();
     // 初回表示時だけ実行する。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -264,7 +245,6 @@ export default function PlannerApp({ researchCatalog, initialCourse = false }: {
                 <h2 id="work-list-heading">{filtering ? "検索結果" : "作品一覧"}</h2>
                 <span className="result-count" role="status">{filtering ? `${matchingGroups.length}作品` : `全${totalGroups}作品`}</span>
               </div>
-              {publishedStatus === "error" ? <p className="catalog-notice" role="status">いまは「所要時間つき」のコースを読み込めませんが、聖地を選んで訪問順の案と寄り道を探すことはできます。</p> : null}
               {openError ? <p className="inline-error" role="alert">{openError}</p> : null}
               {matchingWorks.some((work) => publishedById.has(work.id)) ? <p className="list-legend"><span className="ready-badge">所要時間つき</span>の地域は、移動時間の目安まで計算できます。</p> : null}
 

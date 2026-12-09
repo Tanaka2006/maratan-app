@@ -16,7 +16,7 @@ export type ResearchWork = {
 export type ResearchCatalog = {
   works: ResearchWork[];
   error: boolean;
-  source: "supabase" | "csv-preview";
+  source: "csv-preview";
 };
 
 const localSpotCount = new Map<string, number>();
@@ -37,32 +37,7 @@ const previewCatalog: ResearchCatalog = {
   source: "csv-preview",
 };
 
+/** 作品一覧。調査CSVから作った同梱データを使う（データベースは使わない）。 */
 export async function loadResearchWorks(): Promise<ResearchCatalog> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return { ...previewCatalog, error: true };
-
-  try {
-    const response = await fetch(
-      `${url}/rest/v1/research_works?select=id,title,category,version,regions,spot_count&order=title.asc&limit=500`,
-      { headers: { apikey: key }, cache: "no-store" },
-    );
-    if (!response.ok) return { ...previewCatalog, error: true };
-    const data: unknown = await response.json();
-    if (!Array.isArray(data)) return { ...previewCatalog, error: true };
-    const works = data.filter((item): item is Omit<ResearchWork, "region_counts"> =>
-      typeof item === "object" && item !== null &&
-      typeof item.id === "string" && typeof item.title === "string" &&
-      Array.isArray(item.regions) && item.regions.every((region: unknown) => typeof region === "string") &&
-      typeof item.spot_count === "number" &&
-      (item.category === null || typeof item.category === "string") &&
-      (item.version === null || typeof item.version === "string"),
-    );
-    if (works.length === 0) return previewCatalog;
-    const byId = new Map<string, ResearchWork>(previewCatalog.works.map((work) => [work.id, work]));
-    for (const work of works) byId.set(work.id, withLocalCounts(work));
-    return { works: [...byId.values()], error: false, source: "supabase" };
-  } catch {
-    return { ...previewCatalog, error: true };
-  }
+  return previewCatalog;
 }

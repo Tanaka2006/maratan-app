@@ -1,44 +1,37 @@
-# 聖地リストの取り込み
+# 聖地データの持ち方と追加手順
 
-対象: Supabase project `nwvqtxyxotctdqiddszn`
+作品・聖地のデータはデータベースを使わず、アプリに同梱した JSON で持っています（2026年12月に Supabase から移行）。
 
-- 原本: `japan_seichi_research_2026-09-25.csv`（233行、22列）
-- ローカル再現用: `supabase/migrations/20260926065700_create_research_catalog.sql` と `supabase/seed.sql`
-- 本番の取込先: `public.seichi_research_import`（RLS 有効、匿名ユーザーには非公開）
-- 検索用: `public.research_works`（作品名・版・分類・地域・掲載件数のみ公開）
+| ファイル | 中身 | 画面での使われ方 |
+|---|---|---|
+| `app/_data/research-works-preview.json` | 調査CSV（233地点）から集約した作品一覧（93作品） | 作品一覧・検索 |
+| `app/_data/research-spots-preview.json` | 調査CSVの地点（出典付き、座標は未確認） | 調査リストのコース（位置は Places API で推定） |
+| `app/_data/oshiwaku-spots-preview.json` | 推しワク掲載の補足地点（現地未確認） | 同上 |
+| `app/_data/verified-seichi.json` | **確認済みの聖地**（座標・訪問条件・出典を確認した地点）、出典のある移動区間、AniList ID | 「所要時間つき」のコース、AniList からの照合 |
 
-本番DBへのCSVアップロードと `supabase/refresh_research_works.sql` の集約は完了しました。2026-09-26 に以下を確認しています。
+## 聖地の考え方
 
-本番のテーブルはダッシュボードで先に作成したため、この migration をそのまま同じ本番 DB に `db push` すると重複作成エラーになります。migration は新規環境向けの再現用です。
+聖地は、作品の公式や自治体が発表していない限り、ファンが見つけて広まるものです。そのため、
 
-```sql
-select count(*) from public.seichi_research_import; -- 233
-select count(*) from public.research_works; -- 93
-```
+- 「作品との関係」は、公式・自治体・観光協会・施設公式など、**確認できる出典の URL** を必ず付けます。ファンの発見だけが根拠の地点は、調査リスト（現地未確認・出典を確認中）として扱い、確認済みには入れません。
+- 座標は OpenStreetMap などの地物の中心で、作品と同じ撮影位置とは限りません（画面にも表示しています）。
+- 学校・住宅地・私有地など、立ち入りに配慮が必要な場所は注意書きを付けます。
+- 外部の聖地マップ（聖地マップ、推しワク、Anitabi など）の文章・画像・座標を一括で転載しません。見つけるきっかけに使い、事実は出典で確かめて独自に書きます。
 
-取込テーブルのレコードIDは233件すべて一意で、公開検索用テーブルの掲載件数合計も233件です。公開APIは93作品を返し、画面では「小樽」2作品・「Love Letter」1作品の検索結果を確認しました。
+## 確認済みの聖地を追加する
 
-アプリは DB に作品がある場合は DB を表示し、DB が空または接続できない場合は同じ CSV 由来のプレビューを表示します。プレビュー表示中は未同期であることを画面に明記します。
+`app/_data/verified-seichi.json` の `spots` に1件追加します。主な項目：
 
-CSVの全地点は座標・訪問可否が未確認のため、検索だけに使用し、コース作成対象には含めません。
+- `id`：`p_` ＋ 英小文字・数字（重複しないもの）
+- `work_id`：`research-works-preview.json` の作品 ID。`region` はその作品の `regions` にある表記と同じにする
+- `latitude` / `longitude`、`coordinate_source_url`（座標の根拠）
+- `source_url`（作品との関係の根拠）、`relationship_note`（どの場面か）、`access_note`（見学方法・注意）
+- `stay_minutes`（5〜180）、`closed_weekdays`（0=日〜6=土）、`hours_status`・`reservation_status`・`admission_yen`
 
-## AniList候補検索と進行条件
+出典のある移動時間があれば `legs` に `{ from_spot_id, to_spot_id, mode, minutes, source_url }` を追加します（逆方向は推測で入れない）。Routes API のキーがあれば、区間はコース作成時に自動計算されます。
 
-- アニメ名を2文字以上入力したときだけ、サーバー側の `/api/anilist/search` からAniList GraphQL APIを検索します。作品データの一括同期はしません。
-- 候補を選ぶとAniList IDで `public.research_works.anilist_id` を照合します。版まで照合できた23作品にIDを設定済みです。曖昧な2作品は未設定で、推測で紐づけません。
-- 一致する作品があっても、`public.verified_seichi_spots` に座標と訪問条件を確認した地点がない場合、地域・聖地マップに進めません。
-- 確認済み地点が存在する地域のみ選択でき、実座標の地図と出典リンクを表示します。CSVの調査中地点は混ぜません。画面から架空データのコース作成デモは除外しました。
-- ローカル再現用に `supabase/migrations/20260926073221_add_anilist_search.sql` と `supabase/anilist-id-map.sql` を追加しました。本番DBには同等のスキーマ変更・ID登録を実施済みです。既存本番へこのmigrationを再適用しないでください。
+追加したら `npm test` と `npm run build` で確認してください。
 
-## 実データの周遊コース（先行対応）
+## 調査リストを作り直す
 
-2026-09-26、飛騨市の公式観光コースと図書館公式案内に基づき、「君の名は。」の飛騨市図書館・飛騨古川駅を確認済み地点として登録しました。施設中心の座標はOpenStreetMapの個別地点に基づき、作品と同じ撮影位置ではありません。
-
-- 作品・訪問の根拠: https://www.hida-kankou.jp/courses/73
-- 図書館の開館・休館条件: https://hida-lib.jp/toshow/html/access.html
-- 座標の根拠: https://www.openstreetmap.org/way/479056924 と https://www.openstreetmap.org/way/478848236
-- 確認済み移動区間: 図書館 → 飛騨古川駅、徒歩約7分（飛騨市公式観光コース）。逆方向の所要時間は推測せず登録していません。
-
-実コース画面では、選択した1～3地点と訪問日、周遊に使える時間から、根拠のある有向区間でつながる訪問順だけを提案します。区間が欠ける場合は所要時間を捏造せず、作成を止めます。図書館の月曜・最終金曜は定例休館として先に検出します。ただし月曜祝日の例外・翌平日、特別点検、年末年始、臨時休館は自動判定できないため、当日の公式情報確認チェックを必須にしています。到着時刻や営業時間内に入館できるかも判定していません。移動時間は出典の掲載時点の目安で、リアルタイムの所要時間ではありません。
-
-新規環境用のスキーマは `supabase/migrations/20260926075606_add_verified_course_data.sql`、2地点と区間の初期データは `supabase/seed.sql` にあります。本番DBには同等のスキーマ・データを登録済みです。既存本番へmigrationやseedを重ねて流さないでください。
+元の調査CSVから `node scripts/build-research-spots.mjs <CSVのパス>` で `research-spots-preview.json` を作り直せます。以前の Supabase 用の SQL（migrations・seed）は、コミット `f25735b` 以前の `supabase/` にあります。

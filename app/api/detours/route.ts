@@ -1,15 +1,15 @@
 import { createRateLimiter, rejectCrossOrigin, serviceUnavailable } from "../../_data/api-guard";
-import type { VerifiedSpot } from "../../_data/anilist-types";
 import { locateResearchSpot, placesApiKey, searchLocalDetours, type DetourAnchor } from "../../_data/google-places";
 import { consistentAnchors, isPlaceId } from "../../_data/local-detours";
 import { researchSpotsForWork } from "../../_data/research-spots";
+import { verifiedSpotsByIds } from "../../_data/verified-store";
 
 export const runtime = "nodejs";
 
-// 地域の寄り道は DB ではなく、Gemini（Google マップ グラウンディング）と Places API から取得する。
-// 聖地の座標はクライアントの値を信用せず、DB の確認済み地点を再取得して使う。
+// 地域の寄り道は同梱データではなく、Gemini（Google マップ グラウンディング）と Places API から取得する。
+// 聖地の座標はクライアントの値を信用せず、同梱の確認済みデータ（verified-seichi.json）から取り直す。
 
-// spotIds は DB の確認済み聖地（p_...）、researchSpotIds は同梱の調査リストの地点（r_... / oshi_...）。どちらか一方を受け取る。
+// spotIds は同梱の確認済み聖地（p_...）、researchSpotIds は同梱の調査リストの地点（r_... / oshi_...）。どちらか一方を受け取る。
 type Input = { workId: string; region: string; spotIds?: string[]; researchSpotIds?: string[]; visitDate: string; pinPlaceId?: string };
 
 const rateLimited = createRateLimiter(6);
@@ -68,22 +68,10 @@ export async function POST(request: Request) {
     }
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return serviceUnavailable("寄り道探し", "Supabase の環境変数が未設定");
-  const spotIds = input.spotIds!;
   try {
-    const spotsUrl = new URL(`${url}/rest/v1/verified_seichi_spots`);
-    spotsUrl.searchParams.set("select", "id,work_id,name,region,latitude,longitude");
-    spotsUrl.searchParams.set("work_id", `eq.${input.workId}`);
-    spotsUrl.searchParams.set("region", `eq.${input.region}`);
-    spotsUrl.searchParams.set("id", `in.(${spotIds.join(",")})`);
-    const spotsResponse = await fetch(spotsUrl, { headers: { apikey: key }, cache: "no-store", signal: AbortSignal.timeout(7000) });
-    if (!spotsResponse.ok) throw new Error("spots unavailable");
-    const spots = await spotsResponse.json() as VerifiedSpot[];
-    if (!Array.isArray(spots) || spots.length !== spotIds.length || spots.some((spot) => !Number.isFinite(spot.latitude) || !Number.isFinite(spot.longitude)))
-      return Response.json({ error: "選択した確認済み聖地を取得できません。" }, { status: 422 });
-    const ordered = spotIds.map((id) => spots.find((spot) => spot.id === id)!);
+    // 聖地の座標はクライアントの値を信用せず、同梱の確認済みデータから取り直す。
+    const ordered = verifiedSpotsByIds(input.spotIds!, input.workId, input.region);
+    if (!ordered) return Response.json({ error: "選択した確認済み聖地を取得できません。" }, { status: 422 });
     const result = await searchLocalDetours(ordered, input.region, input.visitDate, placesKey, geminiKey, input.pinPlaceId);
     return Response.json({ ...result, routable: Boolean(process.env.GOOGLE_ROUTES_API_KEY) }, { headers: { "Cache-Control": "no-store" } });
   } catch {

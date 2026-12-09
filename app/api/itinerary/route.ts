@@ -3,6 +3,7 @@ import type { VerifiedLeg, VerifiedSpot } from "../../_data/anilist-types";
 import { isKnownClosed, type VerifiedCourse } from "../../_data/real-planner";
 import { detourFromPlace, fetchPlaceDetails, placesApiKey } from "../../_data/google-places";
 import { computeLeg } from "../../_data/google-routes";
+import { legsAmong, verifiedSpotsByIds } from "../../_data/verified-store";
 import { bestAxisOrder, isPlaceId, isWithinReach } from "../../_data/local-detours";
 import type { LegOption, TransitKind } from "../../_data/transit-label";
 
@@ -75,33 +76,9 @@ export async function POST(request: Request) {
   } catch { return Response.json({ error: "JSON形式で入力してください。" }, { status: 400 }); }
   const input = validate(raw);
   if (!input) return Response.json({ error: "作品、地点、訪問日、周遊時間を確認してください。" }, { status: 400 });
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return serviceUnavailable("コース作成", "Supabase の環境変数が未設定");
   try {
-    const headers = { apikey: key };
-    const spotsUrl = new URL(`${url}/rest/v1/verified_seichi_spots`);
-    spotsUrl.searchParams.set("select", "id,work_id,name,region,latitude,longitude,source_url,coordinate_source_url,access_note,stay_minutes,closed_weekdays,closed_last_friday,notes");
-    spotsUrl.searchParams.set("work_id", `eq.${input.workId}`);
-    spotsUrl.searchParams.set("region", `eq.${input.region}`);
-    spotsUrl.searchParams.set("id", `in.(${input.spotIds.join(",")})`);
-    const spotsResponse = await fetch(spotsUrl, { headers, cache: "no-store", signal: AbortSignal.timeout(7000) });
-    if (!spotsResponse.ok) throw new Error("spots unavailable");
-    const spots = await spotsResponse.json() as VerifiedSpot[];
-    if (!Array.isArray(spots) || spots.length !== input.spotIds.length || spots.some((spot) => !Number.isFinite(spot.latitude) || !Number.isFinite(spot.longitude) || !Number.isInteger(spot.stay_minutes))) {
-      return Response.json({ error: "選択した確認済み地点を取得できません。" }, { status: 422 });
-    }
-    const metadataUrl = new URL(`${url}/rest/v1/verified_seichi_spots`);
-    metadataUrl.searchParams.set("select", "id,relationship_note,entrance_note,official_url,source_checked_at,hours_status,opening_hours,last_admission,reservation_status,admission_yen,exceptional_closed_dates");
-    metadataUrl.searchParams.set("id", `in.(${input.spotIds.join(",")})`);
-    const metadataResponse = await fetch(metadataUrl, { headers, cache: "no-store", signal: AbortSignal.timeout(7000) });
-    if (metadataResponse.ok) {
-      const metadata = await metadataResponse.json() as Array<Partial<VerifiedSpot> & { id: string }>;
-      if (Array.isArray(metadata)) {
-        const byId = new Map(metadata.map((item) => [item.id, item]));
-        for (const spot of spots) Object.assign(spot, byId.get(spot.id));
-      }
-    }
+    const spots = verifiedSpotsByIds(input.spotIds, input.workId, input.region);
+    if (!spots) return Response.json({ error: "選択した確認済み地点を取得できません。" }, { status: 422 });
     // 寄り道は Gemini・Google マップで見つけた Place ID だけを受け取り、Places API で位置と営業状態を取り直す。
     let detours: VerifiedSpot[] = [];
     if (input.detourIds?.length) {
@@ -135,15 +112,9 @@ export async function POST(request: Request) {
       if (byPair.size) source = "google-routes";
     }
     if (byPair.size < stops.length * (stops.length - 1)) {
-      const legsUrl = new URL(`${url}/rest/v1/verified_travel_legs`);
-      legsUrl.searchParams.set("select", "from_spot_id,to_spot_id,mode,minutes,source_url");
-      legsUrl.searchParams.set("from_spot_id", `in.(${input.spotIds.join(",")})`);
-      legsUrl.searchParams.set("limit", "100");
-      const legsResponse = await fetch(legsUrl, { headers, cache: "no-store", signal: AbortSignal.timeout(7000) });
-      if (!legsResponse.ok) throw new Error("legs unavailable");
-      const registered = await legsResponse.json() as VerifiedLeg[];
-      for (const leg of registered) {
-        if (input.spotIds.includes(leg.to_spot_id) && !byPair.has(`${leg.from_spot_id}/${leg.to_spot_id}`))
+      // Routes API が使えない・足りない区間は、出典のある登録済みの区間で補う。
+      for (const leg of legsAmong(input.spotIds)) {
+        if (!byPair.has(`${leg.from_spot_id}/${leg.to_spot_id}`))
           byPair.set(`${leg.from_spot_id}/${leg.to_spot_id}`, { ...leg, walkingMeters: null, fareYen: null, transitKind: null, alternative: null, source: "registered" });
       }
     }
