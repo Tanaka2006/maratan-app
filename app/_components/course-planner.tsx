@@ -1,9 +1,9 @@
 "use client";
 
 // コース画面（すべての作品・地域で共通）。
-// 「所要時間つき」の確認済みの聖地も、調査リストの聖地も、同じ手順・同じ見た目でコースを作る：
+// 位置確認済みの聖地も、調査リストの聖地も、同じ手順・同じ見た目でコースを作る（1つの地域に両方が混ざってもよい）：
 //   ① 巡る聖地を選ぶ → ② 日にちと時間 → ③ コース案（自動で更新）→ ④ 寄り道を入れ替える
-// 違いはデータだけで、確認済みの聖地は座標が最初から分かり、調査リストの聖地は寄り道探しのときに位置を推定する。
+// 違いはデータだけで、位置確認済みの聖地は座標が最初から分かり、調査リストの聖地は寄り道探しのときに位置を推定する。
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { VerifiedDetour, VerifiedSpot } from "../_data/anilist-types";
@@ -113,14 +113,12 @@ function SpotDetails({ spot }: { spot: CourseSpot }) {
   </details>;
 }
 
-export default function CoursePlanner({ workId, title, version, region, spots, sourceKind, options, onBack }: {
+export default function CoursePlanner({ workId, title, version, region, spots, options, onBack }: {
   workId: string;
   title: string;
   version: string | null;
   region: string;
   spots: CourseSpot[];
-  /** 寄り道探し（/api/detours）に聖地をどう渡すか */
-  sourceKind: "verified" | "research";
   options?: CourseOptions;
   onBack: () => void;
 }) {
@@ -166,7 +164,7 @@ export default function CoursePlanner({ workId, title, version, region, spots, s
     setDetourState({ status: "loading" });
     try {
       const response = await fetch("/api/detours", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ workId, region, ...(sourceKind === "verified" ? { spotIds: ids } : { researchSpotIds: ids }), visitDate: visitDateRef.current,
+        body: JSON.stringify({ workId, region, spotIds: ids, visitDate: visitDateRef.current,
           ...(options?.pin ? { pinPlaceId: options.pin } : {}) }) });
       const data = await response.json();
       if (detourKey.current !== key) return;
@@ -180,7 +178,7 @@ export default function CoursePlanner({ workId, title, version, region, spots, s
       setDetourState({ status: "error", message: fetchError instanceof Error ? fetchError.message : "寄り道候補を取得できませんでした。" });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workId, region, sourceKind]);
+  }, [workId, region]);
 
   // 聖地の選択が落ち着いたら自動で探す（チェックを続けて付け外ししている間は待つ）。並び替えだけでは探し直さない。
   useEffect(() => {
@@ -356,7 +354,7 @@ export default function CoursePlanner({ workId, title, version, region, spots, s
           <GoogleSpotMap spots={mapPoints} detours={candidatePins} activeId={activeMapPoint.id} onSelect={setActiveMapId}
             fallback={<><iframe title="コース案の地図" src={osmEmbedUrl([...mapPoints, ...candidatePins], activeMapPoint)} loading="lazy" referrerPolicy="no-referrer" /><small>地図 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></small></>} />
         </div> : selectedIds.length && (detourState.status === "loading" || detourState.status === "idle") ? <p className="field-hint">聖地の位置を調べて、地図を表示します…</p> : null}
-        {activeMapPoint ? <p className="field-hint">地図の番号は、コース案の順番です。「食」「文」などのピンは寄り道の候補です。{sourceKind === "research" ? "位置はGoogleマップの検索結果による目安です。" : "ピンは施設の中心付近で、作品と同じ撮影場所とは限りません。"}</p> : null}
+        {activeMapPoint ? <p className="field-hint">地図の番号は、コース案の順番です。「食」「文」などのピンは寄り道の候補です。{selectedSpots.some((spot) => !spot.verified) ? "「位置確認済み」以外の聖地の位置は、Googleマップの検索結果による目安です。" : "ピンは施設の中心付近で、作品と同じ撮影場所とは限りません。"}</p> : null}
       </section>
 
       <section ref={planRef} className="research-course-result" aria-labelledby="plan-heading" aria-live="polite">

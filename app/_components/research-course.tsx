@@ -67,5 +67,5 @@ export default function ResearchCourse({ work, region, options, onBack }: { work
     {error ? <div className="inline-error" role="alert"><p>{error}</p><button className="text-button" type="button" onClick={() => { setError(""); setSpots(null); setAttempt((value) => value + 1); }}>再読み込み</button></div>
       : !spots ? <p className="loading-note" role="status">地点を読み込んでいます…</p> : <p role="status">この地域の聖地はまだ登録されていません。</p>}
   </section>;
-  return <CoursePlanner workId={work.id} title={work.title} version={displayVersion(work.version)} region={region} spots={courseSpots} sourceKind="research" options={options} onBack={onBack} />;
+  return <CoursePlanner workId={work.id} title={work.title} version={displayVersion(work.version)} region={region} spots={courseSpots} options={options} onBack={onBack} />;
 }

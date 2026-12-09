@@ -12,7 +12,7 @@ export function createVerifiedStore(data: VerifiedData, works: readonly WorkRow[
   const anilistIds = data.anilistIds;
   const worksById = new Map(works.map((work) => [work.id, work]));
 
-  /** 所要時間つきで開ける作品（確認済みの聖地がある作品）と、地域ごとの地点数。 */
+  /** 位置確認済みの聖地がある作品と、地域ごとの確認済みの地点数。 */
   function publishedWorks(): Array<MatchedWork & { category: string | null; spotCounts: Record<string, number> }> {
     const counts = new Map<string, Record<string, number>>();
     for (const spot of spots) {
