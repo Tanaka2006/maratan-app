@@ -132,20 +132,6 @@
    }
   },
   {
-   "id": "fan_yorimoi-tatebayashi-station",
-   "workId": "w_b0b4f44d5a0d4e",
-   "name": "館林駅",
-   "region": "群馬県・館林市",
-   "granularity": "地点",
-   "relationship": "キマリの最寄り駅として外観やホームが登場",
-   "sourceUrl": "https://ameblo.jp/sukhoi31/entry-12656066418.html",
-   "sourceStage": "ファン発見",
-   "sourceKind": "unofficial",
-   "discoverer": {
-    "name": "気まぐれに気の向くままに"
-   }
-  },
-  {
    "id": "fan_yorimoi-morinjimae-station",
    "workId": "w_b0b4f44d5a0d4e",
    "name": "茂林寺前駅",
@@ -158,21 +144,6 @@
    "discoverer": {
     "name": "つるまうかく",
     "url": "https://tsurumauy.hatenablog.com/"
-   }
-  },
-  {
-   "id": "fan_yorimoi-tanikoshi-building",
-   "workId": "w_b0b4f44d5a0d4e",
-   "name": "谷越ビル",
-   "region": "群馬県・館林市",
-   "granularity": "地点",
-   "relationship": "キマリと日向のバイト先として登場するビル（外観のみ）",
-   "sourceUrl": "https://seisyun18gogogo.hatenablog.com/entry/2018/06/13/175635",
-   "sourceStage": "ファン発見",
-   "sourceKind": "unofficial",
-   "discoverer": {
-    "name": "どーどーのアニメ聖地巡礼日記",
-    "url": "https://seisyun18gogogo.hatenablog.com/"
    }
   },
   {
