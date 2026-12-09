@@ -1,3 +1,4 @@
+import { serviceUnavailable } from "../../../_data/api-guard";
 import type { AniListMatch, MatchedWork, VerifiedLeg, VerifiedSpot } from "../../../_data/anilist-types";
 
 export async function GET(request: Request) {
@@ -9,7 +10,7 @@ export async function GET(request: Request) {
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return Response.json({ error: "作品DBの設定がありません。" }, { status: 503 });
+  if (!url || !key) return serviceUnavailable("作品の照合", "Supabase の環境変数が未設定");
 
   try {
     const headers = { apikey: key };

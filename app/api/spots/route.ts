@@ -1,3 +1,4 @@
+import { serviceUnavailable } from "../../_data/api-guard";
 import type { VerifiedLeg, VerifiedSpot } from "../../_data/anilist-types";
 
 export async function GET(request: Request) {
@@ -5,7 +6,7 @@ export async function GET(request: Request) {
   if (!/^w_[a-z0-9]+$/.test(workId)) return Response.json({ error: "作品IDが不正です。" }, { status: 400 });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return Response.json({ error: "作品DBの設定がありません。" }, { status: 503 });
+  if (!url || !key) return serviceUnavailable("聖地の読み込み", "Supabase の環境変数が未設定");
   try {
     const headers = { apikey: key };
     const spotsResponse = await fetch(`${url}/rest/v1/verified_seichi_spots?select=id,work_id,name,region,latitude,longitude,source_url,coordinate_source_url,access_note,stay_minutes,closed_weekdays,closed_last_friday,notes&work_id=eq.${workId}&order=name.asc`, { headers, cache: "no-store" });
@@ -31,7 +32,8 @@ export async function GET(request: Request) {
     if (!Array.isArray(legs)) throw new Error("invalid legs");
     const ownIds = new Set(ids);
     return Response.json({ spots, legs: legs.filter((leg) => ownIds.has(leg.to_spot_id)) }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+  } catch (error) {
+    console.error("[machipo] /api/spots", error);
     return Response.json({ error: "確認済み聖地を取得できませんでした。" }, { status: 503 });
   }
 }

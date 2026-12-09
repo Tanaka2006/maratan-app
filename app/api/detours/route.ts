@@ -1,3 +1,4 @@
+import { createRateLimiter, rejectCrossOrigin, serviceUnavailable } from "../../_data/api-guard";
 import type { VerifiedSpot } from "../../_data/anilist-types";
 import { locateResearchSpot, placesApiKey, searchLocalDetours, type DetourAnchor } from "../../_data/google-places";
 import { consistentAnchors, isPlaceId } from "../../_data/local-detours";
@@ -11,21 +12,8 @@ export const runtime = "nodejs";
 // spotIds は DB の確認済み聖地（p_...）、researchSpotIds は同梱の調査リストの地点（r_... / oshi_...）。どちらか一方を受け取る。
 type Input = { workId: string; region: string; spotIds?: string[]; researchSpotIds?: string[]; visitDate: string; pinPlaceId?: string };
 
-const requestTimes = new Map<string, number[]>();
-const LIMIT_PER_MINUTE = 6;
+const rateLimited = createRateLimiter(6);
 
-function rateLimited(ip: string) {
-  const now = Date.now();
-  for (const [key, times] of requestTimes) {
-    const recent = times.filter((time) => now - time < 60_000);
-    if (recent.length) requestTimes.set(key, recent);
-    else requestTimes.delete(key);
-  }
-  const times = requestTimes.get(ip) ?? [];
-  if (times.length >= LIMIT_PER_MINUTE) return true;
-  requestTimes.set(ip, [...times, now]);
-  return false;
-}
 
 function validate(value: unknown): Input | null {
   if (!value || typeof value !== "object") return null;
@@ -43,8 +31,8 @@ function validate(value: unknown): Input | null {
 }
 
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) return Response.json({ error: "許可されていない送信元です。" }, { status: 403 });
+  const crossOrigin = rejectCrossOrigin(request);
+  if (crossOrigin) return crossOrigin;
   let raw: unknown;
   try {
     const body = await request.text();
@@ -53,11 +41,10 @@ export async function POST(request: Request) {
   } catch { return Response.json({ error: "JSON形式で入力してください。" }, { status: 400 }); }
   const input = validate(raw);
   if (!input) return Response.json({ error: "作品・地域・聖地・訪問日を確認してください。" }, { status: 400 });
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (rateLimited(ip)) return Response.json({ error: "寄り道の検索回数が多いため、少し待って再試行してください。" }, { status: 429 });
+  if (rateLimited(request)) return Response.json({ error: "寄り道の検索回数が多いため、少し待って再試行してください。" }, { status: 429 });
 
   const placesKey = placesApiKey();
-  if (!placesKey) return Response.json({ error: "寄り道の検索にはGoogle Places APIの設定が必要です（GOOGLE_PLACES_API_KEY）。", detours: [] }, { status: 503 });
+  if (!placesKey) return serviceUnavailable("寄り道探し", "GOOGLE_PLACES_API_KEY / GOOGLE_ROUTES_API_KEY が未設定", { detours: [] });
   const geminiKey = process.env.GEMINI_API_KEY ?? "";
 
   if (input.researchSpotIds) {
@@ -83,7 +70,7 @@ export async function POST(request: Request) {
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return Response.json({ error: "作品DBの設定がありません。" }, { status: 503 });
+  if (!url || !key) return serviceUnavailable("寄り道探し", "Supabase の環境変数が未設定");
   const spotIds = input.spotIds!;
   try {
     const spotsUrl = new URL(`${url}/rest/v1/verified_seichi_spots`);

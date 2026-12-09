@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { VerifiedDetour } from "../_data/anilist-types";
 import { bestAxisOrder, DETOUR_CATEGORY_LABELS, metersBetween } from "../_data/local-detours";
 import { isKnownClosed } from "../_data/real-planner";
 import type { ResearchWork } from "../_data/research-works";
 import type { ResearchSpot } from "../_data/research-spots";
 import { displayVersion } from "../_data/work-genres";
+import { formatMinutes, todayInJapan } from "../_data/format";
+import GoogleSpotMap, { osmEmbedUrl, type MapPoint } from "./google-spot-map";
 import DetourCard, { DetourNote, pickRecommendedDetours } from "./detour-card";
 import LegSummary from "./leg-summary";
 import ShareCourse from "./share-course";
@@ -20,12 +22,6 @@ const MAX_DETOURS = 2;
 /** 調査リストの聖地には滞在時間の登録がないため、見学・撮影の目安として使う。 */
 const SEICHI_STAY_MINUTES = 20;
 
-function formatMinutes(total: number) {
-  const hours = Math.floor(total / 60);
-  const minutes = total % 60;
-  if (!hours) return `${minutes}分`;
-  return minutes ? `${hours}時間${minutes}分` : `${hours}時間`;
-}
 
 type Anchor = { id: string; latitude: number; longitude: number; placeId: string; mapsUri: string | null };
 type DetourSearch = { detours: VerifiedDetour[]; anchors: Anchor[]; unlocated: string[]; pinned: "included" | "out-of-reach" | "none" };
@@ -33,9 +29,6 @@ type DetourState = { status: "idle" | "loading" | "ready" | "error"; message?: s
 /** 経路リンクに渡す1地点。聖地は名称で、位置を特定できた地点と寄り道は Place ID も渡す。 */
 type RoutePoint = { id: string; name: string; query: string; placeId: string | null; detour: VerifiedDetour | null };
 
-function todayInJapan() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-}
 
 function pointDirectionsUrl(from: RoutePoint, to: RoutePoint, mode: "walking" | "transit" = "transit") {
   const params = new URLSearchParams({ api: "1", origin: from.query, destination: to.query, travelmode: mode });
@@ -71,9 +64,9 @@ function placeUrl(spot: ResearchSpot) {
 /** 地点の確かさを短いラベルと、開いたときの説明に分ける。 */
 function spotNotes(spot: ResearchSpot) {
   const notes: Array<{ tag: string; detail: string }> = [];
-  if (spot.granularity !== "地点") notes.push({ tag: "エリア", detail: `${spot.granularity}単位の候補です。正確な場所は出典で確認してください。` });
+  if (spot.granularity !== "地点") notes.push({ tag: "おおよその場所", detail: `${spot.granularity}単位の候補です。正確な場所は出典で確認してください。` });
   if (spot.sourceStage.startsWith("推しワク")) notes.push({ tag: "現地未確認", detail: "紹介サイトの掲載情報です。現地の状況は確認できていません。" });
-  else if (spot.sourceStage !== "本文記載確認") notes.push({ tag: "確認中", detail: "掲載情報を確認中の地点です。" });
+  else if (spot.sourceStage !== "本文記載確認") notes.push({ tag: "出典を確認中", detail: "作品との関係を出典で確認している途中の地点です。" });
   return notes;
 }
 
@@ -104,7 +97,8 @@ export default function ResearchCourse({ work, region, options, onBack }: { work
   const [selectedDetourIds, setSelectedDetourIds] = useState<string[]>([]);
   const detourKey = useRef("");
   const detourCache = useRef(new Map<string, DetourSearch>());
-  const [legCache, setLegCache] = useState<Record<string, Array<LegResult | null>>>({});
+  // 区間の移動時間。"failed" は計算できなかった（API が使えない等）ことを表し、何度も問い合わせないようにする。
+  const [legCache, setLegCache] = useState<Record<string, Array<LegResult | null> | "failed">>({});
   const visitDateRef = useRef(visitDate);
   const planRef = useRef<HTMLElement | null>(null);
   const scrolledToPlan = useRef(false);
@@ -225,9 +219,19 @@ export default function ResearchCourse({ work, region, options, onBack }: { work
   });
   const recommended = pickRecommendedDetours(detours, visitDate, MAX_DETOURS);
 
+  // 地図：位置を特定できた聖地を訪問順に並べ、寄り道の候補も重ねる。
+  const mapSpots = useMemo<MapPoint[]>(() => selectedIds.flatMap((id) => {
+    const spot = spots.find((item) => item.id === id);
+    const anchor = anchors.find((item) => item.id === id);
+    return spot && anchor ? [{ id, name: spot.name, latitude: anchor.latitude, longitude: anchor.longitude }] : [];
+  }), [selectedIds, spots, anchors]);
+  const [activeMapId, setActiveMapId] = useState("");
+  const activeMapPoint = mapSpots.find((point) => point.id === activeMapId) ?? mapSpots[0];
+
   // 位置が分かった地点どうしなら、区間ごとに「徒歩 約○分／バスで約○分」を調べる。
   const legKey = points.length > 1 && points.every((point) => point.placeId) ? `${visitDate}|${points.map((point) => point.placeId).join(",")}` : "";
-  const legs = legKey ? legCache[legKey] : undefined;
+  const cachedLegs = legKey ? legCache[legKey] : undefined;
+  const legs = Array.isArray(cachedLegs) ? cachedLegs : undefined;
   useEffect(() => {
     if (!legKey || legCache[legKey] !== undefined) return;
     const [date, ids] = legKey.split("|");
@@ -236,14 +240,17 @@ export default function ResearchCourse({ work, region, options, onBack }: { work
       fetch("/api/legs", { method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal,
         body: JSON.stringify({ placeIds: ids.split(","), visitDate: date }) })
         .then(async (response) => response.ok ? (await response.json()).legs as Array<LegResult | null> : null)
-        .then((result) => { if (result) setLegCache((current) => ({ ...current, [legKey]: result })); })
-        .catch(() => undefined);
+        .then((result) => setLegCache((current) => ({ ...current, [legKey]: Array.isArray(result) ? result : "failed" })))
+        .catch(() => { if (!controller.signal.aborted) setLegCache((current) => ({ ...current, [legKey]: "failed" })); });
     }, 500);
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [legKey, legCache]);
   // 現地での所要時間の目安：滞在（聖地は目安20分、寄り道は種類ごとの目安）＋ 区間ごとの移動。
   const stayMinutes = points.reduce((sum, point) => sum + (point.detour ? point.detour.stay_minutes : SEICHI_STAY_MINUTES), 0);
   const legsKnown = points.length < 2 || Boolean(legs && legs.length === points.length - 1 && legs.every(Boolean));
+  // 移動時間を「調べている」のか「調べられない」のか。寄り道探し（＝聖地の位置の特定）が終わっても Place ID がそろわない、
+  // または計算に失敗したときは、いつまでも「計算中」にせず Google マップでの確認を案内する。
+  const legsPending = !legsKnown && (detourState.status === "idle" || detourState.status === "loading" || (Boolean(legKey) && cachedLegs === undefined));
   const moveMinutes = legsKnown && legs ? legs.reduce((sum, leg) => sum + (leg?.minutes ?? 0), 0) : 0;
   const sharePath = courseUrl(work.id, region, { spots: selectedIds, pin: options?.pin });
 
@@ -268,18 +275,24 @@ export default function ResearchCourse({ work, region, options, onBack }: { work
           const checked = selectedIds.includes(spot.id);
           const disabled = !checked && selectedIds.length >= MAX_STOPS;
           return <li className={`choose-item${checked ? " is-selected" : ""}${disabled ? " is-disabled" : ""}`} key={spot.id}>
-            <label><input type="checkbox" checked={checked} disabled={disabled} onChange={() => toggleSpot(spot.id)} /><strong>{spot.name}</strong>{spotNotes(spot).map((note) => <span className="spot-tag" key={note.tag}>{note.tag}</span>)}</label>
+            <label><input type="checkbox" checked={checked} disabled={disabled} onChange={() => toggleSpot(spot.id)} /><strong>{spot.name}</strong>{spotNotes(spot).map((note) => <span className="spot-tag" key={note.tag} title={note.detail}>{note.tag}</span>)}</label>
             <SpotDetails spot={spot} />
           </li>;
         })}</ul>
         {selectedIds.length >= MAX_STOPS && spots.length > MAX_STOPS ? <p className="field-hint">入れ替えるときは、選択中の地点のチェックを外してください。</p> : null}
+        {activeMapPoint ? <div className="verified-map-frame research-map">
+          <GoogleSpotMap spots={mapSpots} detours={detours} activeId={activeMapPoint.id} onSelect={setActiveMapId}
+            fallback={<><iframe title="選んだ聖地の地図" src={osmEmbedUrl([...mapSpots, ...detours], activeMapPoint)} loading="lazy" referrerPolicy="no-referrer" /><small>地図 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></small></>} />
+        </div> : detourState.status === "loading" || detourState.status === "idle" ? <p className="field-hint">聖地の位置を調べて、地図を表示します…</p> : null}
+        {activeMapPoint ? <p className="field-hint">地図の番号は、選んだ聖地の訪問順です。「食」「文」などのピンは寄り道の候補です。位置はGoogleマップの検索結果による目安です。</p> : null}
       </section>
 
       <section ref={planRef} className="research-course-result" aria-labelledby="plan-heading" aria-live="polite">
         <h2 id="plan-heading">② 訪問順の案</h2>
+        <label className="detour-date">訪問日<input type="date" min={todayInJapan()} value={visitDate} onChange={(event) => changeVisitDate(event.target.value)} /><small>移動時間と定休日の確認に使います</small></label>
         {ordered.length ? <div className="plan-summary">
-          <p>現地での所要時間の目安 <b>{legsKnown ? `約${formatMinutes(stayMinutes + moveMinutes)}` : "計算中…"}</b></p>
-          <small>{legsKnown ? `滞在 約${formatMinutes(stayMinutes)}${points.length > 1 ? `・移動 約${formatMinutes(moveMinutes)}` : ""}` : `滞在 約${formatMinutes(stayMinutes)}・移動時間を調べています`}。最初の地点までと最後の地点からの移動は含みません。</small>
+          <p>現地での所要時間の目安 <b>{legsKnown ? `約${formatMinutes(stayMinutes + moveMinutes)}` : legsPending ? "計算中…" : `滞在 約${formatMinutes(stayMinutes)}＋移動`}</b></p>
+          <small>{legsKnown ? `滞在 約${formatMinutes(stayMinutes)}${points.length > 1 ? `・移動 約${formatMinutes(moveMinutes)}` : ""}` : legsPending ? `滞在 約${formatMinutes(stayMinutes)}・移動時間を調べています` : "移動時間を計算できなかったため、各区間の「経路」をGoogleマップで確認してください"}。最初の地点までと最後の地点からの移動は含みません。</small>
         </div> : null}
         {detourState.pinned === "out-of-reach" ? <p className="field-hint">選んだお店は聖地から離れているため、コースには入れていません。</p> : null}
         {selectedDetourIds.length ? <p className="detour-included">聖地の区間の途中に、地元の味や文化にふれられる<b>寄り道</b>を入れています。不要なら「✕」で外せます。</p> : null}
@@ -308,7 +321,6 @@ export default function ResearchCourse({ work, region, options, onBack }: { work
           <div className="research-detours" aria-busy={detourState.status === "loading"}>
             <h3>③ 寄り道を入れ替える</h3>
             <p className="field-hint">聖地の区間の途中で寄れる、地元の味や文化にふれられる場所です。チェックを付け外しすると訪問順の案に反映されます（最大{MAX_DETOURS}件）。</p>
-            <label className="detour-date">訪問日<input type="date" min={todayInJapan()} value={visitDate} onChange={(event) => changeVisitDate(event.target.value)} /><small>定休日の確認に使います</small></label>
             {detourState.status === "loading" ? <p className="loading-note" role="status">地域の寄り道を探しています…</p> : null}
             {detourState.status === "error" ? <div className="inline-error" role="alert"><p>{detourState.message}</p><button className="text-button" type="button" onClick={() => void searchDetours([...selectedIds], selectionKey)}>もう一度探す</button></div> : null}
             {detourState.status === "ready" && detourState.unlocated?.length ? <p className="field-hint">{detourState.unlocated.map((id) => ordered.find((spot) => spot.id === id)?.name).filter(Boolean).join("、")}は位置を特定できなかったため、寄り道探しに使っていません。</p> : null}

@@ -1,3 +1,4 @@
+import { serviceUnavailable } from "../../_data/api-guard";
 import type { MatchedWork, VerifiedSpot } from "../../_data/anilist-types";
 
 export async function GET(request: Request) {
@@ -5,7 +6,7 @@ export async function GET(request: Request) {
   if (query.length > 80) return Response.json({ error: "検索語が長すぎます。" }, { status: 400 });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return Response.json({ error: "作品DBの設定がありません。" }, { status: 503 });
+  if (!url || !key) return serviceUnavailable("対応作品の読み込み", "Supabase の環境変数が未設定");
   try {
     const headers = { apikey: key };
     const [worksResponse, spotsResponse] = await Promise.all([
@@ -28,7 +29,8 @@ export async function GET(request: Request) {
       ...work, regions: Object.keys(regionsByWork.get(work.id) ?? {}), spotCounts: regionsByWork.get(work.id) ?? {},
     })).filter((work) => `${work.title}${work.regions.join("")}`.normalize("NFKC").toLocaleLowerCase("ja-JP").replace(/\s+/g, "").includes(normalized));
     return Response.json({ works: published }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+  } catch (error) {
+    console.error("[machipo] /api/works", error);
     return Response.json({ error: "対応作品を取得できませんでした。" }, { status: 503 });
   }
 }

@@ -1,3 +1,4 @@
+import { createRateLimiter, rejectCrossOrigin, serviceUnavailable } from "../../_data/api-guard";
 import type { VerifiedLeg, VerifiedSpot } from "../../_data/anilist-types";
 import { isKnownClosed, type VerifiedCourse } from "../../_data/real-planner";
 import { detourFromPlace, fetchPlaceDetails, placesApiKey } from "../../_data/google-places";
@@ -12,22 +13,9 @@ type RouteLeg = VerifiedLeg & { source: "google-routes" | "registered"; walkingM
 type Course = Omit<VerifiedCourse, "legs"> & { legs: RouteLeg[]; id: string };
 type Input = { workId: string; region: string; spotIds: string[]; detourIds?: string[]; visitDate: string; availableMinutes: number; stayMinutes?: Record<string, number> };
 
-const requestTimes = new Map<string, number[]>();
-const LIMIT_PER_MINUTE = 5;
+const rateLimited = createRateLimiter(5);
 const LONG_WALK_METERS = 3000;
 
-function rateLimited(ip: string) {
-  const now = Date.now();
-  for (const [key, times] of requestTimes) {
-    const recent = times.filter((time) => now - time < 60_000);
-    if (recent.length) requestTimes.set(key, recent);
-    else requestTimes.delete(key);
-  }
-  const times = requestTimes.get(ip) ?? [];
-  if (times.length >= LIMIT_PER_MINUTE) return true;
-  requestTimes.set(ip, [...times, now]);
-  return false;
-}
 
 function validDate(date: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
@@ -59,49 +47,26 @@ function permutations<T>(items: T[]): T[][] {
   return items.flatMap((item, index) => permutations(items.filter((_, other) => other !== index)).map((tail) => [item, ...tail]));
 }
 
-async function recommend(courses: Course[], budget: number): Promise<{ id: string; reason: string; source: "gemini" | "rule" }> {
-  const fallback = courses[0];
-  const groundedReason = (course: Course) => {
-    const margin = budget - course.totalMinutes;
-    const timeReason = margin >= 0
-      ? `概算では地点間移動が約${course.moveMinutes}分で、指定時間に約${margin}分の余裕があります。`
-      : `概算では指定時間を約${-margin}分超えるため、周遊時間の変更が必要です。`;
-    const detour = course.stops.find((spot) => spot.kind === "detour");
-    return `${timeReason}${detour ? `地域の寄り道「${detour.name}」を含みます。` : "選んだ聖地をすべて含みます。"}`;
-  };
-  const fallbackResult = { id: fallback.id, reason: groundedReason(fallback), source: "rule" as const };
-  const key = process.env.GEMINI_API_KEY;
-  if (!key || courses.length < 2) return fallbackResult;
-  try {
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
-      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite", store: false,
-        system_instruction: "あなたは周遊候補の順位だけを決めます。提示されたID以外を選ばず、未提供の地名・便・営業時間・帰着情報を創作しないでください。訪問時刻は未確定です。理由は日本語で短く『概算では』と表現し、施設の営業・見学可否や乗車・帰着を断定しないでください。",
-        input: JSON.stringify({ budgetMinutes: budget, candidates: courses.map((course) => ({ id: course.id, stopNames: course.stops.map((spot) => spot.name), moveMinutes: course.moveMinutes, totalMinutes: course.totalMinutes })) }),
-        response_format: { type: "text", mime_type: "application/json", schema: { type: "object", properties: { id: { type: "string" }, reason: { type: "string" } }, required: ["id", "reason"] } },
-      }), signal: AbortSignal.timeout(8000), cache: "no-store",
-    });
-    if (!response.ok) return fallbackResult;
-    const data: unknown = await response.json();
-    const steps = (data as { steps?: Array<{ type?: string; content?: Array<{ type?: string; text?: string }> }> }).steps;
-    const text = steps?.filter((step) => step.type === "model_output").flatMap((step) => step.content ?? []).find((item) => item.type === "text")?.text;
-    if (!text) return fallbackResult;
-    const result: unknown = JSON.parse(text);
-    if (!result || typeof result !== "object") return fallbackResult;
-    const pick = result as { id?: unknown; reason?: unknown };
-    if (typeof pick.id !== "string" || !courses.some((course) => course.id === pick.id) || typeof pick.reason !== "string" || pick.reason.length > 180 || pick.reason.length < 1 ||
-      /営業中|開館中|見学.{0,4}可能|訪問.{0,4}可能|必ず|確実|帰着|乗車できる|便に間に合う/.test(pick.reason)) return fallbackResult;
-    const selected = courses.find((course) => course.id === pick.id)!;
-    return { id: pick.id, reason: groundedReason(selected), source: "gemini" };
-  } catch { return fallbackResult; }
+/**
+ * 候補コースの中から1つを選ぶ。候補は「時間内に収まる → 移動が短い」順に並べてあるので先頭を使う。
+ * （以前は Gemini に選ばせていたが、選んだ理由を画面に出しておらず、移動が短い順とほぼ同じ結果だったため、
+ *   API の呼び出しと待ち時間を省いた。）
+ */
+function recommend(courses: Course[], budget: number): { id: string; reason: string; source: "rule" } {
+  const course = courses[0];
+  const margin = budget - course.totalMinutes;
+  const timeReason = margin >= 0
+    ? `概算では地点間移動が約${course.moveMinutes}分で、指定時間に約${margin}分の余裕があります。`
+    : `概算では指定時間を約${-margin}分超えるため、周遊時間の変更が必要です。`;
+  const detour = course.stops.find((spot) => spot.kind === "detour");
+  return { id: course.id, reason: `${timeReason}${detour ? `地域の寄り道「${detour.name}」を含みます。` : "選んだ聖地をすべて含みます。"}`, source: "rule" };
 }
 
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) return Response.json({ error: "許可されていない送信元です。" }, { status: 403 });
+  const crossOrigin = rejectCrossOrigin(request);
+  if (crossOrigin) return crossOrigin;
   if (Number(request.headers.get("content-length") || 0) > 4096) return Response.json({ error: "入力が大きすぎます。" }, { status: 413 });
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (rateLimited(ip)) return Response.json({ error: "作成回数が多いため、少し待って再試行してください。" }, { status: 429 });
+  if (rateLimited(request)) return Response.json({ error: "作成回数が多いため、少し待って再試行してください。" }, { status: 429 });
   let raw: unknown;
   try {
     const body = await request.text();
@@ -112,7 +77,7 @@ export async function POST(request: Request) {
   if (!input) return Response.json({ error: "作品、地点、訪問日、周遊時間を確認してください。" }, { status: 400 });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return Response.json({ error: "作品DBの設定がありません。" }, { status: 503 });
+  if (!url || !key) return serviceUnavailable("コース作成", "Supabase の環境変数が未設定");
   try {
     const headers = { apikey: key };
     const spotsUrl = new URL(`${url}/rest/v1/verified_seichi_spots`);
@@ -141,7 +106,7 @@ export async function POST(request: Request) {
     let detours: VerifiedSpot[] = [];
     if (input.detourIds?.length) {
       const placesKey = placesApiKey();
-      if (!placesKey) return Response.json({ error: "寄り道の情報を確認できません。Google Places APIの設定を確認してください。" }, { status: 503 });
+      if (!placesKey) return serviceUnavailable("寄り道を含むコース作成", "GOOGLE_PLACES_API_KEY が未設定");
       const details = await Promise.all(input.detourIds.map((id) => fetchPlaceDetails(id, placesKey)));
       const found = details.map((place) => place ? detourFromPlace(place, input.region, input.visitDate, { localFeature: null, reason: null, source: "gemini-maps" }) : null);
       if (found.some((spot) => !spot)) return Response.json({ error: "選んだ寄り道の情報をGoogleマップで確認できませんでした。営業を終了した可能性があります。" }, { status: 422 });
@@ -154,7 +119,7 @@ export async function POST(request: Request) {
     if (closed.length) return Response.json({ status: "closed", error: `${closed.map((spot) => spot.name).join("、")}は選んだ日が休業日です。訪問日を変更してください。` }, { status: 422 });
 
     const routeKey = process.env.GOOGLE_ROUTES_API_KEY;
-    if (detours.length && !routeKey) return Response.json({ status: "unavailable", error: "寄り道を含む移動時間の計算にはGoogle Routes APIの設定が必要です。" }, { status: 503 });
+    if (detours.length && !routeKey) return serviceUnavailable("寄り道を含むコース作成", "GOOGLE_ROUTES_API_KEY が未設定", { status: "unavailable" });
     const byPair = new Map<string, RouteLeg>();
     let source: "google-routes" | "registered" | "mixed" = "registered";
     if (routeKey && stops.length > 1) {
@@ -199,7 +164,7 @@ export async function POST(request: Request) {
     }).sort((a, b) => (a.totalMinutes <= input.availableMinutes ? 0 : 1) - (b.totalMinutes <= input.availableMinutes ? 0 : 1) || a.moveMinutes - b.moveMinutes);
     if (!courses.length) return Response.json({ error: "選択地点間の経路が不足しています。API障害・対象期間外・未登録の可能性があります。地点や日付を変えるか、後で再試行してください。", status: "unavailable" }, { status: 422 });
     const withinBudget = courses.filter((item) => item.totalMinutes <= input.availableMinutes);
-    const recommendation = await recommend(withinBudget.length ? withinBudget : courses, input.availableMinutes);
+    const recommendation = recommend(withinBudget.length ? withinBudget : courses, input.availableMinutes);
     const course = courses.find((item) => item.id === recommendation.id) ?? courses[0];
     if (course.legs.some((leg) => leg.source === "registered") && course.legs.some((leg) => leg.source === "google-routes")) source = "mixed";
     else if (course.legs.every((leg) => leg.source === "registered")) source = "registered";

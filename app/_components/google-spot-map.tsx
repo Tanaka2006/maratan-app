@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { VerifiedSpot } from "../_data/anilist-types";
 
 type MapInstance = { fitBounds: (bounds: unknown, padding?: number) => void; panTo: (center: { lat: number; lng: number }) => void };
 type Marker = { map: MapInstance | null; zIndex?: number | null; addListener: (event: string, listener: () => void) => void };
@@ -13,6 +12,22 @@ type GoogleMaps = {
     AdvancedMarkerElement: new (options: Record<string, unknown>) => Marker;
   };
 };
+
+/** 地図に置く1地点。聖地（確認済み・調査リスト）と寄り道の両方で使う。 */
+export type MapPoint = { id: string; name: string; latitude: number; longitude: number; category?: string | null };
+
+/** Google マップのキーがないときに使う OpenStreetMap の埋め込み地図。全地点が入る範囲を表示し、選択中の地点に印を付ける。 */
+export function osmEmbedUrl(points: readonly MapPoint[], active: MapPoint) {
+  const padding = 0.006;
+  const lats = points.map((point) => point.latitude);
+  const lngs = points.map((point) => point.longitude);
+  const params = new URLSearchParams({
+    bbox: `${Math.min(...lngs) - padding},${Math.min(...lats) - padding},${Math.max(...lngs) + padding},${Math.max(...lats) + padding}`,
+    layer: "mapnik",
+    marker: `${active.latitude},${active.longitude}`,
+  });
+  return `https://www.openstreetmap.org/export/embed.html?${params}`;
+}
 
 let loader: Promise<GoogleMaps> | null = null;
 
@@ -43,7 +58,7 @@ function pinElement(label: string, name: string) {
 
 const DETOUR_PIN_LABELS: Record<string, string> = { food: "食", shopping: "品", culture: "文", experience: "体" };
 
-function detourPinElement(spot: VerifiedSpot) {
+function detourPinElement(spot: MapPoint) {
   const pin = document.createElement("div");
   pin.className = "map-detour-pin";
   pin.textContent = DETOUR_PIN_LABELS[spot.category ?? ""] ?? "寄";
@@ -60,8 +75,8 @@ function highlightMarkers(list: Array<{ id: string; marker: Marker; pin: HTMLEle
 }
 
 export default function GoogleSpotMap({ spots, detours = [], activeId, onSelect, fallback }: {
-  spots: VerifiedSpot[];
-  detours?: VerifiedSpot[];
+  spots: MapPoint[];
+  detours?: MapPoint[];
   activeId: string;
   onSelect: (id: string) => void;
   fallback: React.ReactNode;
@@ -126,5 +141,5 @@ export default function GoogleSpotMap({ spots, detours = [], activeId, onSelect,
   }, [activeId, spots]);
 
   if (!key || failed) return <>{fallback}</>;
-  return <div ref={element} className="google-spot-map" role="region" aria-label="聖地の地図。番号は下の一覧と対応しています。「食」「文」などのピンは地域の寄り道です。" />;
+  return <div ref={element} className="google-spot-map" role="region" aria-label="聖地の地図。番号は一覧と対応しています。「食」「文」などのピンは地域の寄り道です。" />;
 }

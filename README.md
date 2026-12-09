@@ -1,5 +1,9 @@
 # まちぽ
 
+![まちぽ｜物語の場所から、まちを歩こう。](app/opengraph-image.png)
+
+**デモ：** https://maratan-app.vercel.app/ ／ HACK STAGE STAGE3 オーディエンス賞
+
 作品（ドラマ・アニメ・映画）と地域を選ぶと、聖地を巡る順番と移動時間の目安を作れるまち歩きコース作成アプリです。聖地と聖地の間や前後で、その地域の食や文化に触れられるお店・施設を Gemini と Google マップから探し、寄り道としてコースに組み込めます。仕様は [docs/seichi_requirements.md](docs/seichi_requirements.md) を参照してください。
 
 ## 開発
@@ -41,8 +45,15 @@ Gemini の「Google マップ グラウンディング」（寄り道探し）�
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 作品・聖地データベース | `.env.local` |
 | `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY` / `NEXT_PUBLIC_GOOGLE_MAP_ID` | 聖地マップの表示。未設定時は OpenStreetMap を表示 | `.env.local` |
 | `GOOGLE_ROUTES_API_KEY` | 地点間の移動時間の計算（サーバー専用） | `.env` |
-| `GEMINI_API_KEY` / `GEMINI_MODEL` | 候補コースの選択と、地域の寄り道の紹介文（サーバー専用） | `.env` |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | 「食・お店から探す」の名物の地域選びと、地域の寄り道の紹介文（サーバー専用） | `.env` |
 | `GEMINI_DETOUR_MODEL` | 地域の寄り道を Google マップ グラウンディングで探すモデル（既定 `gemini-3.5-flash`、使えなければ `gemini-2.5-flash`） | `.env` |
 | `GOOGLE_PLACES_API_KEY` | 寄り道の実在・位置・営業状態の確認と、調査リストの地点の位置検索（Places API (New)。未設定時は `GOOGLE_ROUTES_API_KEY` を使う） | `.env` |
 
 Supabase が使えないときは、同梱の調査データ（`app/_data/*-preview.json`）で作品一覧を表示します。調査データの取り込み手順は [docs/research-csv-import.md](docs/research-csv-import.md) にあります。
+
+## 本番運用のメモ
+
+- **Supabase の一時停止**：無料プランのプロジェクトは、しばらくアクセスがないと一時停止します。停止すると「所要時間つき」のコースと AniList の照合が使えなくなります。`vercel.json` の cron で 1 日 1 回 `/api/works` を呼んで停止を防いでいますが、すでに停止している場合は Supabase のダッシュボードから再開してください。
+- **外部 API の使いすぎ対策**：各 API ルートの回数制限（`app/_data/api-guard.ts`）はメモリ上の簡易版で、サーバーレスではインスタンスごとにしか効きません。Google Cloud でキーに「HTTP リファラー／API の制限」をかけ、予算アラートを設定してください。必要なら Vercel Firewall のレート制限ルールも追加します。
+- **エラーの確認**：設定不足や外部 API の失敗は、利用者には「一時的に使えません」とだけ表示し、原因は `[machipo]` から始まるログとして Vercel の Logs に出します。
+- **「食・お店から探す」の予備**：Gemini が使えないときも、例のキーワード（うに・地酒・和菓子など）は `app/_data/food-search.ts` の `KEYWORD_REGION_HINTS` で名物の地域を選びます。

@@ -5,8 +5,9 @@ import type { MatchedWork, VerifiedDetour, VerifiedLeg, VerifiedSpot } from "../
 import { DETOUR_CATEGORY_LABELS } from "../_data/local-detours";
 import { isKnownClosed, type VerifiedCourse } from "../_data/real-planner";
 import { displayVersion } from "../_data/work-genres";
+import { formatMinutes, todayInJapan } from "../_data/format";
 import DetourCard, { DetourBadge, DetourNote, pickRecommendedDetours } from "./detour-card";
-import GoogleSpotMap from "./google-spot-map";
+import GoogleSpotMap, { osmEmbedUrl } from "./google-spot-map";
 import LegSummary from "./leg-summary";
 import ShareCourse from "./share-course";
 import { courseUrl, sharedSelection, type CourseOptions } from "../_data/course-url";
@@ -15,7 +16,7 @@ import type { LegOption, TransitKind } from "../_data/transit-label";
 type ApiLeg = VerifiedLeg & { source: "google-routes" | "registered"; walkingMeters: number | null; fareYen: number | null;
   transitKind: TransitKind | null; alternative: LegOption | null };
 type ApiCourse = Omit<VerifiedCourse, "legs"> & { legs: ApiLeg[] };
-type ItineraryResult = { course: ApiCourse; recommendation: { id: string; reason: string; source: "gemini" | "rule" }; source: "google-routes" | "registered" | "mixed"; status: "fits" | "over" | "needs-check"; stayMinutes: Record<string, number>; costs: { transitYen: number | null; admissionYen: number | null; foodExperienceYen: number | null }; notices: string[] };
+type ItineraryResult = { course: ApiCourse; recommendation: { id: string; reason: string; source: "rule" }; source: "google-routes" | "registered" | "mixed"; status: "fits" | "over" | "needs-check"; stayMinutes: Record<string, number>; costs: { transitYen: number | null; admissionYen: number | null; foodExperienceYen: number | null }; notices: string[] };
 
 const MAX_SPOTS = 3;
 const MAX_DETOURS = 2;
@@ -24,15 +25,6 @@ type DetourState = { status: "idle" | "loading" | "ready" | "error"; message?: s
 
 const DURATION_OPTIONS = [60, 90, 120, 150, 180, 210, 240, 300, 360, 420, 480, 600, 720];
 
-function embedUrl(spot: VerifiedSpot) {
-  const padding = 0.008;
-  const params = new URLSearchParams({
-    bbox: `${spot.longitude - padding},${spot.latitude - padding},${spot.longitude + padding},${spot.latitude + padding}`,
-    layer: "mapnik",
-    marker: `${spot.latitude},${spot.longitude}`,
-  });
-  return `https://www.openstreetmap.org/export/embed.html?${params}`;
-}
 
 function point(spot: VerifiedSpot) {
   return `${spot.latitude},${spot.longitude}`;
@@ -52,9 +44,6 @@ function walkingRouteUrl(stops: VerifiedSpot[]) {
   return `https://www.google.com/maps/dir/?${params}`;
 }
 
-function todayInJapan() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-}
 
 function formatDate(date: string) {
   const parsed = new Date(`${date}T12:00:00+09:00`);
@@ -62,12 +51,6 @@ function formatDate(date: string) {
   return new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", month: "long", day: "numeric", weekday: "short" }).format(parsed);
 }
 
-function formatMinutes(total: number) {
-  const hours = Math.floor(total / 60);
-  const minutes = total % 60;
-  if (!hours) return `${minutes}分`;
-  return minutes ? `${hours}時間${minutes}分` : `${hours}時間`;
-}
 
 function formatYen(value: number | null) {
   return value === null ? "不明" : value === 0 ? "0円" : `${value.toLocaleString()}円`;
@@ -234,9 +217,12 @@ export default function VerifiedSpotMap({ work, spots, region, options, onBack }
   const canAddDetours = detourState.status === "ready" && detourState.routable !== false;
 
   const margin = result ? availableMinutes - result.course.totalMinutes : 0;
-  const statusView = result ? result.status === "over"
+  // over：時間オーバー／needs-check：時間内だが営業時間・料金などに未確認の項目がある／fits：確認できた範囲で問題なし
+  const statusView = !result ? null : result.status === "over"
     ? { className: "is-over", label: `指定の${formatMinutes(availableMinutes)}を約${formatMinutes(-margin)}超えそうです`, detail: "地点を減らすか、使える時間を延ばしてください。" }
-    : { className: "is-good", label: `${formatMinutes(availableMinutes)}以内に収まる目安です`, detail: `余裕は約${formatMinutes(Math.max(0, margin))}です。` } : null;
+    : result.status === "needs-check"
+      ? { className: "is-caution", label: `${formatMinutes(availableMinutes)}以内に収まる目安です（要確認あり）`, detail: `余裕は約${formatMinutes(Math.max(0, margin))}です。営業時間・料金・歩く距離など、まだ確認できていない項目があります。下の「出発前の確認事項」を見てください。` }
+      : { className: "is-good", label: `${formatMinutes(availableMinutes)}以内に収まる目安です`, detail: `余裕は約${formatMinutes(Math.max(0, margin))}です。` };
   const allWalking = Boolean(result && result.course.legs.length && result.course.legs.every((leg) => leg.mode === "walking"));
   const hasDetourInCourse = Boolean(result?.course.stops.some((spot) => spot.kind === "detour"));
   const checks = result ? [
@@ -260,7 +246,7 @@ export default function VerifiedSpotMap({ work, spots, region, options, onBack }
         <span className="choose-count" role="status">{selectedIds.length}／{MAX_SPOTS}件</span>
       </div>
       {active ? <div className="verified-map-layout">
-        <div className="verified-map-frame"><GoogleSpotMap spots={regionSpots} detours={detours} activeId={active.id} onSelect={setActiveId} fallback={<><iframe title={`${active.name}の地図`} src={embedUrl(active)} loading="lazy" referrerPolicy="no-referrer" /><small>地図 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></small></>} /></div>
+        <div className="verified-map-frame"><GoogleSpotMap spots={regionSpots} detours={detours} activeId={active.id} onSelect={setActiveId} fallback={<><iframe title={`${active.name}の地図`} src={osmEmbedUrl(regionSpots, active)} loading="lazy" referrerPolicy="no-referrer" /><small>地図 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></small></>} /></div>
         <ol className="verified-spot-list" aria-label="聖地の一覧">{regionSpots.map((spot, index) => {
           const checked = selectedIds.includes(spot.id);
           const disabled = !checked && selectedIds.length >= MAX_SPOTS;
