@@ -12,7 +12,7 @@
 npm install
 npm run dev     # http://localhost:3000
 npm test        # データ・分類・経路計算のテスト
-npm run lint
+npm run lint    # GitHub Actions でもプルリクエストごとに lint・test・build を実行します
 npm run check:apis  # .env.local のキーで Places・Routes・Gemini に接続できるか確認
 ```
 
@@ -29,6 +29,7 @@ npm run check:apis  # .env.local のキーで Places・Routes・Gemini に接続
 
 ほかにできること：
 
+- **地域から探す**：都道府県 → 町の順に、その町が舞台の作品と聖地の数を一覧できます。町ごとに「名物・お店を探す」から地元の食・文化の寄り道探しへ進めます。
 - **食・お店から探す**：「うに」「地酒」「和菓子」などで、聖地がある地域の地元のお店・施設を探せます。AI（Gemini）が対応地域の中から名物の地域を選び、お店は Google Places の検索結果だけを表示します。お店を選ぶと、そのお店を寄り道に入れたコースが開きます。
 - **聖地が1か所の地域**でも、その前後で寄れるお店・施設を入れたコースを作れます。
 - **所要時間の目安**：どの地域でも「滞在＋移動」の合計を表示します（調査リストの聖地の滞在は20分の目安）。

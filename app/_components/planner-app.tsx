@@ -9,6 +9,7 @@ import { courseUrl, readCourseUrl, type CourseOptions } from "../_data/course-ur
 import { seichiSubmitUrl } from "../_data/seichi-source";
 import AniListLookup from "./anilist-lookup";
 import DetourSearch from "./detour-search";
+import RegionBrowser from "./region-browser";
 import ResearchCourse from "./research-course";
 import VerifiedSpotMap from "./verified-spot-map";
 
@@ -63,7 +64,9 @@ function workLabel(work: ResearchWork) {
 
 export default function PlannerApp({ researchCatalog, publishedWorks, initialCourse = false }: { researchCatalog: ResearchCatalog; publishedWorks: PublishedWork[]; initialCourse?: boolean }) {
   const [search, setSearch] = useState("");
-  const [searchMode, setSearchMode] = useState<"works" | "detours">("works");
+  const [searchMode, setSearchMode] = useState<"works" | "regions" | "detours">("works");
+  // 「地域から探す」→「名物・お店を探す」で渡す検索語。変わるたびに食・お店の検索を作り直す。
+  const [foodQuery, setFoodQuery] = useState("");
   const [genreFilter, setGenreFilter] = useState<GenreFilter>("すべて");
   const [selection, setSelection] = useState<VerifiedSelection | null>(null);
   const [researchSelection, setResearchSelection] = useState<{ work: ResearchWork; region: string; options?: CourseOptions } | null>(null);
@@ -98,7 +101,8 @@ export default function PlannerApp({ researchCatalog, publishedWorks, initialCou
   const showAniList = [...search.trim()].length >= 2 && matchingWorks.length === 0 && (genreFilter === "すべて" || genreFilter === "アニメ");
 
   const showCourse = useCallback((title: string, region: string) => {
-    document.title = `${title}・${region}｜まちぽ`;
+    // サーバー側の generateMetadata（共有リンクのプレビュー）と同じ書き方にそろえる
+    document.title = `${title}の聖地巡礼コース（${region.replace("・", " ")}）｜まちぽ`;
     window.scrollTo({ top: 0 });
   }, []);
 
@@ -197,15 +201,17 @@ export default function PlannerApp({ researchCatalog, publishedWorks, initialCou
     showCourse(work.title, region);
   }
 
-  const searchModes = [{ mode: "works", label: "作品から探す" }, { mode: "detours", label: "食・お店から探す" }] as const;
+  const searchModes = [{ mode: "works", label: "作品から探す" }, { mode: "regions", label: "地域から探す" }, { mode: "detours", label: "食・お店から探す" }] as const;
   // タブは左右キーで切り替えられるようにする（WAI-ARIA のタブの操作）。
   function onTabKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
-    const next = searchMode === "works" ? "detours" : "works";
+    const index = searchModes.findIndex((item) => item.mode === searchMode);
+    const next = searchModes[(index + (event.key === "ArrowRight" ? 1 : searchModes.length - 1)) % searchModes.length].mode;
     setSearchMode(next);
     document.getElementById(`tab-${next}`)?.focus();
   }
+  const readyRegions = new Set(publishedWorks.flatMap((work) => work.regions.map((region) => `${work.id}/${region}`)));
 
   return (
     <div className="app-shell">
@@ -232,7 +238,15 @@ export default function PlannerApp({ researchCatalog, publishedWorks, initialCou
             </div>
 
             <div role="tabpanel" id={`panel-${searchMode}`} aria-labelledby={`tab-${searchMode}`}>
-            {searchMode === "detours" ? <DetourSearch onOpen={(workId, region, pin) => void openWork(workId, region, { pin })} openingKey={openingKey} /> : <>
+            {searchMode === "regions" ? <RegionBrowser works={researchCatalog.works} readyRegions={readyRegions} openingKey={openingKey} onOpen={(workId, region) => void openWork(workId, region)}
+              onSearchFood={(word) => {
+                setFoodQuery(word);
+                setSearchMode("detours");
+                // 町のカードから来たときは画面の下のほうにいるので、検索結果が見える位置まで戻す
+                requestAnimationFrame(() => document.getElementById("tab-detours")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+              }} /> : null}
+            {searchMode === "detours" ? <DetourSearch key={foodQuery} initialQuery={foodQuery} onOpen={(workId, region, pin) => void openWork(workId, region, { pin })} openingKey={openingKey} /> : null}
+            {searchMode === "works" ? <>
             <div className="search-panel">
               <label htmlFor="work-search">作品名や地域から探す</label>
               <div className="search-controls">
@@ -284,8 +298,8 @@ export default function PlannerApp({ researchCatalog, publishedWorks, initialCou
 
               {!filtering && matchingGroups.length > visibleGroups.length ? <button className="more-button" type="button" onClick={() => setShowAll(true)}>すべての作品を見る（全{matchingGroups.length}作品）</button> : null}
             </section>
-            </>}
-            {searchMode === "detours" && openError ? <p className="inline-error" role="alert">{openError}</p> : null}
+            </> : null}
+            {searchMode !== "works" && openError ? <p className="inline-error" role="alert">{openError}</p> : null}
             </div>
 
             <details className="detail-disclosure scope-disclosure"><summary>コースの作り方と注意点</summary><div className="disclosure-body">

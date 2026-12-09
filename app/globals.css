@@ -29,6 +29,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 button { color: inherit; }
 a { color: inherit; }
 h1, h2, h3 { font-weight: 900; line-height: 1.35; }
+/* 日本語の見出しを、単語（文節）の途中で折り返さない */
+h1, h2, h3, .lead { word-break: auto-phrase; }
 :focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 .app-shell { background: #fff; display: flex; flex-direction: column; min-height: 100vh; }
 main { flex: 1; }
@@ -432,7 +434,9 @@ footer small { border-top: 1px solid #4a433f; color: #cfc6c0; display: block; fo
 .research-course-result .share-course .secondary-button { width: 100%; }
 .not-found-page { margin: 0 auto; max-width: 560px; padding: 80px 20px; text-align: center; }
 .not-found-page h1 { font-size: 26px; margin: 0 0 10px; }
-.not-found-page p { color: var(--muted); line-height: 1.8; }
+.not-found-page p { color: var(--muted); line-height: 1.8; margin: 0 0 24px; }
+.not-found-brand { align-items: center; color: var(--ink); display: inline-flex; flex-direction: column; font-size: 15px; font-weight: 900; gap: 4px; margin-bottom: 28px; text-decoration: none; }
+.not-found-brand img { height: 50px; object-fit: contain; width: 56px; }
 .plan-summary b { white-space: nowrap; }
 .research-course-result { scroll-margin-top: 84px; }
 .research-map { margin-top: 18px; }
@@ -448,3 +452,24 @@ footer small { border-top: 1px solid #4a433f; color: #cfc6c0; display: block; fo
 .spot-select-text .spot-tag { margin-left: 6px; vertical-align: 2px; }
 .submit-hint a { color: var(--orange-deep); font-weight: 700; }
 .plan-stop-name .spot-tag { margin-left: 6px; vertical-align: 2px; }
+/* 地域から探す */
+@media (max-width: 620px) {
+  .search-mode-tabs { border-radius: 16px; display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+  .search-mode-tabs button { border-radius: 12px; font-size: 12px; padding: 6px 2px; white-space: nowrap; }
+}
+.region-panel { display: block; }
+.region-panel h2 { font-size: 15px; margin: 0 0 12px; }
+.prefecture-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.prefecture-chips button { align-items: center; background: #fff; border: 1px solid var(--line-strong); border-radius: 999px; color: #574e48; cursor: pointer; display: inline-flex; font-size: 14px; font-weight: 700; gap: 6px; min-height: 40px; padding: 6px 14px; }
+.prefecture-chips button small { background: var(--orange-pale); border-radius: 999px; color: var(--orange-deep); font-size: 11px; font-weight: 800; min-width: 20px; padding: 1px 6px; text-align: center; }
+.prefecture-chips button:hover { border-color: var(--orange); color: var(--orange-deep); }
+.prefecture-chips button.is-active { background: var(--orange-action); border-color: var(--orange-action); color: #fff; }
+.prefecture-chips button.is-active small { background: rgba(255,255,255,.25); color: #fff; }
+.region-browser > .field-hint { margin: 14px 0 16px; }
+.town-summary { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+.town-work { align-items: flex-start; flex-direction: column; gap: 0; text-align: left; }
+.town-work small { color: var(--muted); font-size: 12px; font-weight: 500; }
+.town-food { margin-top: 12px; text-align: left; }
+.prefecture-select { background: #fff; border: 1px solid var(--line-strong); border-radius: 12px; color: var(--ink); display: none; font-size: 16px; height: 48px; padding: 0 12px; width: 100%; }
+@media (max-width: 620px) { .prefecture-select { display: block; } .prefecture-chips { display: none; } }
+.search-mode-tabs { scroll-margin-top: 84px; }

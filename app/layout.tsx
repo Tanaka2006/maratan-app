@@ -5,20 +5,14 @@ import "@fontsource/zen-maru-gothic/500.css";
 import "@fontsource/zen-maru-gothic/700.css";
 import "@fontsource/zen-maru-gothic/900.css";
 import "./globals.css";
-
-const title = "まちぽ｜物語の場所から、まちを歩こう。";
-const description = "好きな作品の聖地と、その間で寄れる地元の味・文化スポットをつないだまち歩きコースを作れるアプリ。区間ごとの徒歩・バスの目安と Google マップでの経路確認まで。";
-
-// OGP 画像などを絶対 URL にするための基準。本番の URL を変えたときは NEXT_PUBLIC_SITE_URL で指定できる。
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
-  ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://maratan-app.vercel.app");
+import { SITE_DESCRIPTION as description, SITE_NAME, SITE_TITLE as title, SITE_URL } from "./_data/site";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title,
   description,
-  applicationName: "まちぽ",
-  openGraph: { title, description, type: "website", locale: "ja_JP", siteName: "まちぽ" },
+  applicationName: SITE_NAME,
+  openGraph: { title, description, type: "website", locale: "ja_JP", siteName: SITE_NAME },
   twitter: { card: "summary_large_image", title, description },
 };
 

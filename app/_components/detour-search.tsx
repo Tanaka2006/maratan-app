@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DETOUR_CATEGORY_LABELS, type DetourCategory } from "../_data/local-detours";
 
 type Result = {
@@ -18,8 +18,8 @@ function SearchIcon() {
   return <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>;
 }
 
-export default function DetourSearch({ onOpen, openingKey }: { onOpen: (workId: string, region: string, pinPlaceId?: string) => void; openingKey: string }) {
-  const [query, setQuery] = useState("");
+export default function DetourSearch({ onOpen, openingKey, initialQuery = "" }: { onOpen: (workId: string, region: string, pinPlaceId?: string) => void; openingKey: string; initialQuery?: string }) {
+  const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<Result[] | null>(null);
   const [searched, setSearched] = useState("");
   const [loading, setLoading] = useState(false);
@@ -42,6 +42,14 @@ export default function DetourSearch({ onOpen, openingKey }: { onOpen: (workId: 
       setError(fetchError instanceof Error ? fetchError.message : "検索できませんでした。");
     } finally { setLoading(false); }
   }
+
+  // 「地域から探す」から来たときは、その町の名物・お店をすぐに探す。
+  useEffect(() => {
+    if (!initialQuery) return;
+    void Promise.resolve().then(() => search(initialQuery));
+    // 最初の表示のときだけ
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return <section className="detour-search-section" aria-labelledby="detour-search-heading">
     <div className="search-panel">
