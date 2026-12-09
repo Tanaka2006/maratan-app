@@ -7,7 +7,7 @@ import { allResearchSpots } from "./research-spots";
 import { uniqueResearchSpots } from "./seichi-merge";
 
 const store = createVerifiedStore(data, previewWorks);
-export const { verifiedSpotsForWork, verifiedSpotsByIds, verifiedSpotById, legsAmong, workByAnilistId } = store;
+export const { verifiedSpotsForWork, verifiedSpotsByIds, verifiedSpotById, verifiedSpotsInRegion, legsAmong, workByAnilistId } = store;
 
 /** 位置確認済みの聖地がある作品。地点数は、同じ地域の調査リストの聖地（重複を除く）も合わせた数。 */
 export function publishedWorks() {

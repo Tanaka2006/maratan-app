@@ -1,4 +1,5 @@
 import { createRateLimiter, serviceUnavailable } from "../../../_data/api-guard";
+import { createTtlCache } from "../../../_data/ttl-cache";
 import { placesApiKey } from "../../../_data/google-places";
 import { categoryFromTypes, extractJson, normalizePlaceId, safeMapsUri } from "../../../_data/local-detours";
 import { addressInRegion, categoryForWord, cleanQuery, hintedRegions, pickRegionReasons, regionsMatchingText, splitRegion, type RegionPick } from "../../../_data/food-search";
@@ -75,11 +76,16 @@ async function geminiRegions(query: string, regions: readonly string[], geminiKe
   return null;
 }
 
+// 同じキーワードなら、1時間は前の結果を使う（Gemini と Places API の呼び出しを減らす）
+const resultCache = createTtlCache<{ results: Result[]; regions: string[] }>(60 * 60_000);
+
 export async function GET(request: Request) {
   const raw = (new URL(request.url).searchParams.get("q") ?? "").trim();
   if (raw.length < 1 || raw.length > 40) return Response.json({ error: "キーワードは1〜40文字で入力してください。" }, { status: 400 });
   const query = cleanQuery(raw);
   if (!query) return Response.json({ results: [] }, { headers: { "Cache-Control": "no-store" } });
+  const cached = resultCache.get(query);
+  if (cached) return Response.json(cached, { headers: { "Cache-Control": "no-store" } });
   if (rateLimited(request)) return Response.json({ error: "検索回数が多いため、少し待って再試行してください。" }, { status: 429 });
 
   // 聖地がある地域と、その地域の作品（DB と同梱の調査データ）。
@@ -131,5 +137,6 @@ export async function GET(request: Request) {
   }).slice(0, MAX_RESULTS).map((detour) => ({ detour, works: worksByRegion.get(detour.region) ?? [] }));
 
   if (!placesKey) return serviceUnavailable("お店の検索", "GOOGLE_PLACES_API_KEY / GOOGLE_ROUTES_API_KEY が未設定");
+  if (results.length) resultCache.set(query, { results, regions: searchedRegions });
   return Response.json({ results, regions: searchedRegions }, { headers: { "Cache-Control": "no-store" } });
 }

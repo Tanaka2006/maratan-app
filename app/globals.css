@@ -74,7 +74,7 @@ main { flex: 1; }
 .detail-disclosure summary { color: var(--orange-deep); cursor: pointer; font-weight: 700; list-style: none; min-height: 40px; padding: 9px 0; }
 .detail-disclosure summary::-webkit-details-marker { display: none; }
 .detail-disclosure summary::after { content: "⌄"; display: inline-block; margin-left: 7px; transition: transform .2s ease; }
-.detail-disclosure[open] summary::after { transform: rotate(180deg); }
+.detail-disclosure[open] > summary::after { transform: rotate(180deg); }
 .detail-disclosure p { margin: 6px 0; }
 .disclosure-body { padding-bottom: 6px; }
 .disclosure-links, .spot-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; }
@@ -341,7 +341,7 @@ footer small { border-top: 1px solid #4a433f; color: #cfc6c0; display: block; fo
 .spot-tag { background: #f4efea; border-radius: 6px; color: var(--muted); font-size: 11px; font-weight: 700; padding: 1px 7px; }
 .spot-more { flex: 0 0 auto; }
 .spot-more[open] { flex-basis: 100%; padding-left: 32px; }
-.spot-more[open] summary { margin-left: auto; }
+.spot-more[open] > summary { margin-left: auto; }
 .plan-leg { font-size: 13px; margin: 2px 0 2px 38px; padding: 4px 0; }
 
 /* コース結果 */
@@ -487,3 +487,9 @@ footer small { border-top: 1px solid #4a433f; color: #cfc6c0; display: block; fo
 .spot-tag.is-verified { background: var(--green-soft); color: var(--green); }
 .course-detours { margin-top: 28px; }
 .course-screen .research-course-result .text-button { display: block; margin: 0 0 8px; min-height: 32px; }
+/* 同じ地域のほかの作品の聖地 */
+.nearby-disclosure { border-top: 1px solid var(--line); margin-top: 14px; }
+.nearby-disclosure > summary { font-size: 15px; }
+.nearby-disclosure .field-hint { margin: 0 0 8px; }
+.spot-work { color: var(--orange-deep); display: block; font-size: 12px; font-weight: 700; margin-top: 2px; }
+.plan-stop-name strong .spot-tag { font-weight: 700; }

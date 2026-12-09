@@ -43,6 +43,8 @@ export type CourseSpot = {
   links: Array<{ label: string; href: string }>;
   /** Google マップでの検索語（座標か「地域 名前」） */
   mapsQuery: string;
+  /** ほかの作品の聖地のとき、その作品名 */
+  otherWorks?: string[];
 };
 
 type ApiLeg = LegOption & { walkingMeters: number | null; fareYen: number | null; alternative: LegOption | null; transitKind: TransitKind | null;
@@ -113,18 +115,22 @@ function SpotDetails({ spot }: { spot: CourseSpot }) {
   </details>;
 }
 
-export default function CoursePlanner({ workId, title, version, region, spots, options, onBack }: {
+export default function CoursePlanner({ workId, title, version, region, spots: ownSpots, nearby = [], options, onBack }: {
   workId: string;
   title: string;
   version: string | null;
   region: string;
   spots: CourseSpot[];
+  /** 同じ地域にある、ほかの作品の聖地（一緒にコースに入れられる） */
+  nearby?: CourseSpot[];
   options?: CourseOptions;
   onBack: () => void;
 }) {
+  const spots = useMemo(() => [...ownSpots, ...nearby], [ownSpots, nearby]);
   const spotIds = useMemo(() => spots.map((spot) => spot.id), [spots]);
+  const ownIds = useMemo(() => ownSpots.map((spot) => spot.id), [ownSpots]);
   // 共有リンクで聖地が指定されていれば、その並びで始める。
-  const [selectedIds, setSelectedIds] = useState(() => sharedSelection(options?.spots, spotIds, MAX_SPOTS) ?? spotIds.slice(0, MAX_SPOTS));
+  const [selectedIds, setSelectedIds] = useState(() => sharedSelection(options?.spots, spotIds, MAX_SPOTS) ?? ownIds.slice(0, MAX_SPOTS));
   const [visitDate, setVisitDate] = useState(todayInJapan);
   const visitDateRef = useRef(visitDate);
   const [availableMinutes, setAvailableMinutes] = useState(180);
@@ -317,6 +323,18 @@ export default function CoursePlanner({ workId, title, version, region, spots, o
     setSelectedDetourIds((current) => current.filter((id) => { const detour = detours.find((item) => item.id === id); return !detour || !isKnownClosed(detour, date); }));
   }
 
+  function renderChoice(spot: CourseSpot) {
+    const checked = selectedIds.includes(spot.id);
+    const disabled = !checked && selectedIds.length >= MAX_SPOTS;
+    return <li className={`choose-item${checked ? " is-selected" : ""}${disabled ? " is-disabled" : ""}`} key={spot.id}>
+      <label><input type="checkbox" checked={checked} disabled={disabled} onChange={() => toggleSpot(spot.id)} /><strong>{spot.name}</strong>
+        {spot.tags.map((tag) => <SpotTagView key={tag.label} tag={tag} />)}
+        {spot.otherWorks?.length ? <small className="spot-work">『{spot.otherWorks.join("』『")}』の聖地</small> : null}
+        {spot.credit ? <small className="spot-credit">発見：{spot.credit.url ? <a href={spot.credit.url} target="_blank" rel="noreferrer">{spot.credit.name}</a> : spot.credit.name}</small> : null}</label>
+      <SpotDetails spot={spot} />
+    </li>;
+  }
+
   const openDetours = detours.filter((detour) => !isKnownClosed(detour, visitDate));
   const recommended = pickRecommendedDetours(detours, visitDate, detourLimit);
   const allWalking = Boolean(legs?.length && legs.every((leg) => leg?.mode === "walking"));
@@ -336,16 +354,12 @@ export default function CoursePlanner({ workId, title, version, region, spots, o
           <h2 id="choose-heading">{spots.length === 1 ? "① この地域の聖地" : "① 巡る聖地を選ぶ"}</h2>
           {spots.length > 1 ? <span className="choose-count" role="status">{selectedIds.length}／{MAX_SPOTS}件</span> : null}
         </div>
-        <ul className="choose-list">{spots.map((spot) => {
-          const checked = selectedIds.includes(spot.id);
-          const disabled = !checked && selectedIds.length >= MAX_SPOTS;
-          return <li className={`choose-item${checked ? " is-selected" : ""}${disabled ? " is-disabled" : ""}`} key={spot.id}>
-            <label><input type="checkbox" checked={checked} disabled={disabled} onChange={() => toggleSpot(spot.id)} /><strong>{spot.name}</strong>
-              {spot.tags.map((tag) => <SpotTagView key={tag.label} tag={tag} />)}
-              {spot.credit ? <small className="spot-credit">発見：{spot.credit.url ? <a href={spot.credit.url} target="_blank" rel="noreferrer">{spot.credit.name}</a> : spot.credit.name}</small> : null}</label>
-            <SpotDetails spot={spot} />
-          </li>;
-        })}</ul>
+        <ul className="choose-list">{ownSpots.map(renderChoice)}</ul>
+        {nearby.length ? <details className="detail-disclosure nearby-disclosure" open={ownSpots.length <= 1 || selectedIds.some((id) => !ownIds.includes(id))}>
+          <summary>この地域のほかの作品の聖地（{nearby.length}か所）</summary>
+          <p className="field-hint">同じ{region.split("・").slice(1).join("・") || region}にある、ほかの作品の聖地も一緒に巡れます。</p>
+          <ul className="choose-list">{nearby.map(renderChoice)}</ul>
+        </details> : null}
         {selectedIds.length >= MAX_SPOTS && spots.length > MAX_SPOTS ? <p className="field-hint">入れ替えるときは、選択中の聖地のチェックを外してください。</p> : null}
         {hasUnofficial ? <p className="field-hint"><span className="spot-tag is-unofficial">{UNOFFICIAL_LABEL}</span> は、ファンが見つけて発信した場所です。見つけた人の投稿を出典にしています。</p> : null}
         <p className="field-hint submit-hint">この地域で、ほかにも作品の場所を知っていますか？ <a href={`https://github.com/Tanaka2006/maratan-app/issues/new?${new URLSearchParams({ template: "seichi.yml", title: `聖地の情報：${title}・${region}`, work: title, region })}`} target="_blank" rel="noreferrer">聖地の情報を送る ↗</a></p>
@@ -393,7 +407,7 @@ export default function CoursePlanner({ workId, title, version, region, spots, o
             return <li key={point.id} className={point.detour ? "is-detour" : undefined}>
               <div className="plan-stop">
                 <span className="stop-number" aria-hidden="true">{index + 1}</span>
-                <span className="plan-stop-name"><strong>{point.name}{point.spot?.tags.filter((tag) => tag.tone === "unofficial").map((tag) => <SpotTagView key={tag.label} tag={tag} />)}</strong>
+                <span className="plan-stop-name"><strong>{point.name}{point.spot?.otherWorks?.length ? <span className="spot-tag">『{point.spot.otherWorks[0]}』{point.spot.otherWorks.length > 1 ? "ほか" : ""}</span> : null}{point.spot?.tags.filter((tag) => tag.tone === "unofficial").map((tag) => <SpotTagView key={tag.label} tag={tag} />)}</strong>
                   <small>{point.detour ? <><DetourBadge spot={point.detour} />{point.detour.local_feature ? ` ${point.detour.local_feature}` : ""}</> : null}滞在 約{stayOf(point)}分</small></span>
                 {point.detour ? <div className="order-buttons"><button type="button" className="stop-remove" onClick={() => toggleDetour(point.id)} aria-label={`${point.name}をコースから外す`}>✕ 外す</button></div>
                   : selectedIds.length > 1 ? <div className="order-buttons">

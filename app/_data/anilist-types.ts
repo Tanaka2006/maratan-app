@@ -37,6 +37,8 @@ export type VerifiedSpot = {
   relationship_note?: string | null;
   entrance_note?: string | null;
   official_url?: string | null;
+  /** 営業時間・入場料などの訪問条件を確かめた出典 */
+  conditions_source_url?: string | null;
   source_checked_at?: string | null;
   hours_status?: "unknown" | "no_hours" | "hours_known";
   opening_hours?: unknown;

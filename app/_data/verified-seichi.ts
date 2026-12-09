@@ -44,6 +44,11 @@ export function createVerifiedStore(data: VerifiedData, works: readonly WorkRow[
     return legs.filter((leg) => set.has(leg.from_spot_id) && set.has(leg.to_spot_id));
   }
 
+  /** 地域の確認済み聖地（作品を問わない）。 */
+  function verifiedSpotsInRegion(region: string) {
+    return spots.filter((spot) => spot.region === region).map((spot) => ({ ...spot }));
+  }
+
   function verifiedSpotById(id: string) {
     return spots.find((spot) => spot.id === id) ?? null;
   }
@@ -54,5 +59,5 @@ export function createVerifiedStore(data: VerifiedData, works: readonly WorkRow[
     return work ? { id: work.id, title: work.title, version: work.version, regions: work.regions, anilist_id: anilistId } : null;
   }
 
-  return { publishedWorks, verifiedSpotsForWork, verifiedSpotsByIds, verifiedSpotById, legsAmong, workByAnilistId };
+  return { publishedWorks, verifiedSpotsForWork, verifiedSpotsByIds, verifiedSpotById, verifiedSpotsInRegion, legsAmong, workByAnilistId };
 }

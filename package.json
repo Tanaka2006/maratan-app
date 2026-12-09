@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "check:apis": "node scripts/check-apis.mjs"
+    "check:apis": "node scripts/check-apis.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource/zen-maru-gothic": "^5.3.2",
@@ -17,6 +18,7 @@
     "react-dom": "19.2.8"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

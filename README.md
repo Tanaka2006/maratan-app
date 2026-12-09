@@ -53,6 +53,8 @@ Gemini の「Google マップ グラウンディング」（寄り道探し）�
 
 作品・聖地のデータはデータベースを使わず、アプリに同梱した JSON（`app/_data/`）で持っています。データの持ち方と、確認済みの聖地を追加する手順は [docs/research-csv-import.md](docs/research-csv-import.md) にあります。
 
+費用と安全のための設定（Google Cloud の上限・予算アラート、API キーの制限）と、テストの動かし方は [docs/operations.md](docs/operations.md) にあります。
+
 ## 本番運用のメモ
 
 - **外部 API の使いすぎ対策**：各 API ルートの回数制限（`app/_data/api-guard.ts`）はメモリ上の簡易版で、サーバーレスではインスタンスごとにしか効きません。Google Cloud でキーに「HTTP リファラー／API の制限」をかけ、予算アラートを設定してください。必要なら Vercel Firewall のレート制限ルールも追加します。
