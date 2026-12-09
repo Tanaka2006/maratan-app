@@ -8,7 +8,7 @@ import { displayVersion, matchesGenre, workTypeLabel, type GenreFilter } from ".
 import { courseUrl, readCourseUrl, type CourseOptions } from "../_data/course-url";
 import { seichiSubmitUrl } from "../_data/seichi-source";
 import AniListLookup from "./anilist-lookup";
-import DetourSearch, { type ExampleTown } from "./detour-search";
+import DetourSearch from "./detour-search";
 import RegionBrowser from "./region-browser";
 import ResearchCourse from "./research-course";
 import VerifiedSpotMap from "./verified-spot-map";
@@ -211,16 +211,6 @@ export default function PlannerApp({ researchCatalog, publishedWorks, initialCou
     setSearchMode(next);
     document.getElementById(`tab-${next}`)?.focus();
   }
-  // 「食・お店から探す」の例：聖地が多い町を5つ（押すとその町の名物・地元のお店を探す）
-  const exampleTowns: ExampleTown[] = (() => {
-    const spots = new Map<string, number>();
-    for (const work of researchCatalog.works) for (const [region, count] of Object.entries(work.region_counts)) spots.set(region, (spots.get(region) ?? 0) + count);
-    return [...spots].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([region]) => {
-      const town = region.split("・").slice(1).join("・") || region;
-      const word = town.replace(/(市|町|村|地域)$/, "");
-      return { label: `${word}の名物`, word };
-    });
-  })();
   const readyRegions = new Set(publishedWorks.flatMap((work) => work.regions.map((region) => `${work.id}/${region}`)));
 
   return (
@@ -255,7 +245,7 @@ export default function PlannerApp({ researchCatalog, publishedWorks, initialCou
                 // 町のカードから来たときは画面の下のほうにいるので、検索結果が見える位置まで戻す
                 requestAnimationFrame(() => document.getElementById("tab-detours")?.scrollIntoView({ behavior: "smooth", block: "start" }));
               }} /> : null}
-            {searchMode === "detours" ? <DetourSearch key={foodQuery} initialQuery={foodQuery} exampleTowns={exampleTowns} onOpen={(workId, region, pin) => void openWork(workId, region, { pin })} openingKey={openingKey} /> : null}
+            {searchMode === "detours" ? <DetourSearch key={foodQuery} initialQuery={foodQuery} onOpen={(workId, region, pin) => void openWork(workId, region, { pin })} openingKey={openingKey} /> : null}
             {searchMode === "works" ? <>
             <div className="search-panel">
               <label htmlFor="work-search">作品名や地域から探す</label>

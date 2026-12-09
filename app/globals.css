@@ -418,9 +418,6 @@ footer small { border-top: 1px solid #4a433f; color: #cfc6c0; display: block; fo
 .detour-result .work-version { align-items: center; display: flex; gap: 8px; }
 .detour-result-text { color: #4f4640; font-size: 14px; line-height: 1.7; margin: 6px 0 0; }
 .sr-only { border: 0; clip: rect(0 0 0 0); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; white-space: nowrap; width: 1px; }
-.example-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.example-chips button { background: #fff; border: 1px solid var(--line-strong); border-radius: 999px; color: #574e48; cursor: pointer; font-size: 13px; font-weight: 700; min-height: 34px; padding: 4px 14px; }
-.example-chips button:hover:not(:disabled) { border-color: var(--orange); color: var(--orange-deep); }
 .detour-search-section > .field-hint { margin: 0 0 16px; }
 .detour-result-address { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 4px 0 0; }
 .detour-result-map { color: var(--orange-deep); display: inline-block; font-size: 13px; font-weight: 700; margin-top: 4px; }
@@ -490,5 +487,3 @@ footer small { border-top: 1px solid #4a433f; color: #cfc6c0; display: block; fo
 .spot-tag.is-verified { background: var(--green-soft); color: var(--green); }
 .course-detours { margin-top: 28px; }
 .course-screen .research-course-result .text-button { display: block; margin: 0 0 8px; min-height: 32px; }
-.example-chips { align-items: center; }
-.example-chips-label { color: var(--muted); font-size: 13px; font-weight: 700; margin-right: 2px; }
