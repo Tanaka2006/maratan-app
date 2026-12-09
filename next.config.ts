@@ -16,6 +16,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // 共有プレビュー画像（app/api/og）が実行時に読むフォントとアイコンを、デプロイに含める
+  outputFileTracingIncludes: {
+    "/api/og": ["./app/_data/og-font-900.ttf", "./public/app-icon.png"],
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

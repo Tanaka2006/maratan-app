@@ -28,7 +28,9 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const place = target.region.replace("・", " ");
   const title = `${work.title}の聖地巡礼コース（${place}）｜まちぽ`;
   const description = `${work.title}のロケ地・聖地（${place}）を巡り、途中で地元の味や文化にふれられる寄り道を入れたまち歩きコースです。移動の目安とGoogleマップでの経路確認まで。`;
-  return { title, description, openGraph: { title, description, type: "website", locale: "ja_JP", siteName: "まちぽ" }, twitter: { card: "summary_large_image", title, description } };
+  // 作品名と地域を入れたプレビュー画像（app/api/og）
+  const image = { url: `/api/og?${new URLSearchParams({ work: work.id, region: target.region })}`, width: 1200, height: 630, alt: `${work.title}の聖地巡礼コース（${place}）` };
+  return { title, description, openGraph: { title, description, type: "website", locale: "ja_JP", siteName: "まちぽ", images: [image] }, twitter: { card: "summary_large_image", title, description, images: [image] } };
 }
 
 export default async function Home({ searchParams }: Props) {

@@ -1,8 +1,9 @@
 import { createRateLimiter, rejectCrossOrigin, serviceUnavailable } from "../../_data/api-guard";
 import { locateResearchSpot, placesApiKey, searchLocalDetours, type DetourAnchor } from "../../_data/google-places";
 import { consistentAnchors, isPlaceId } from "../../_data/local-detours";
-import { researchSpotsForWork } from "../../_data/research-spots";
-import { verifiedSpotsByIds } from "../../_data/verified-store";
+import { allResearchSpots } from "../../_data/research-spots";
+import { createTtlCache } from "../../_data/ttl-cache";
+import { verifiedSpotById } from "../../_data/verified-store";
 
 export const runtime = "nodejs";
 
@@ -10,6 +11,7 @@ export const runtime = "nodejs";
 // 聖地の座標はクライアントの値を信用せず、同梱の確認済みデータ（verified-seichi.json）から取り直す。
 
 // spotIds には、同梱の確認済み聖地（p_...）と調査リストの地点（r_... / oshi_... / fan_...）を混ぜて渡せる。
+// 同じ地域のほかの作品の聖地も組み合わせられるよう、作品ではなく地域が合っているかを確かめる。
 // 確認済みの聖地は同梱の座標を使い、調査リストの地点は Places API で位置を推定する。
 type Input = { workId: string; region: string; spotIds: string[]; visitDate: string; pinPlaceId?: string };
 
@@ -17,6 +19,8 @@ const VERIFIED_ID = /^p_[a-z0-9]+$/;
 const RESEARCH_ID = /^(?:r_[a-z0-9]+|oshi_sp-[a-z0-9]+|fan_[a-z0-9-]+)$/;
 
 const rateLimited = createRateLimiter(6);
+// 同じ聖地・同じ日・同じお店の指定なら、1時間は前の結果を使う（Gemini と Places API の呼び出しを減らす）
+const resultCache = createTtlCache<Record<string, unknown>>(60 * 60_000);
 
 
 function validate(value: unknown): Input | null {
@@ -44,6 +48,9 @@ export async function POST(request: Request) {
   } catch { return Response.json({ error: "JSON形式で入力してください。" }, { status: 400 }); }
   const input = validate(raw);
   if (!input) return Response.json({ error: "作品・地域・聖地・訪問日を確認してください。" }, { status: 400 });
+  const cacheKey = JSON.stringify([input.region, input.spotIds, input.visitDate, input.pinPlaceId ?? ""]);
+  const cached = resultCache.get(cacheKey);
+  if (cached) return Response.json(cached, { headers: { "Cache-Control": "no-store" } });
   if (rateLimited(request)) return Response.json({ error: "寄り道の検索回数が多いため、少し待って再試行してください。" }, { status: 429 });
 
   const placesKey = placesApiKey();
@@ -52,11 +59,10 @@ export async function POST(request: Request) {
 
   const verifiedIds = input.spotIds.filter((id) => VERIFIED_ID.test(id));
   // 確認済みの聖地の座標はクライアントの値を信用せず、同梱データから取り直す。
-  const verified = verifiedSpotsByIds(verifiedIds, input.workId, input.region);
-  if (!verified) return Response.json({ error: "選択した聖地を取得できません。" }, { status: 422 });
-  const catalog = researchSpotsForWork(input.workId).filter((spot) => spot.region === input.region);
+  const verified = verifiedIds.map((id) => verifiedSpotById(id)).filter((spot) => spot?.region === input.region).map((spot) => ({ ...spot! }));
+  if (verified.length !== verifiedIds.length) return Response.json({ error: "選択した聖地を取得できません。" }, { status: 422 });
   const researchIds = input.spotIds.filter((id) => RESEARCH_ID.test(id));
-  const research = researchIds.map((id) => catalog.find((spot) => spot.id === id));
+  const research = researchIds.map((id) => allResearchSpots.find((spot) => spot.id === id && spot.region === input.region));
   if (research.some((spot) => !spot)) return Response.json({ error: "選んだ地点が見つかりません。" }, { status: 422 });
 
   try {
@@ -74,8 +80,11 @@ export async function POST(request: Request) {
     if (!anchors.length) return Response.json({ error: "選んだ地点の位置をGoogleマップで特定できませんでした。地点を変えてお試しください。" }, { status: 422 });
     const result = await searchLocalDetours(anchors, input.region, input.visitDate, placesKey, geminiKey, input.pinPlaceId);
     const researchAnchors = found.filter((spot) => anchors.some((anchor) => anchor.id === spot.id));
-    return Response.json({ ...result, anchors: researchAnchors.map(({ id, latitude, longitude, placeId, mapsUri }) => ({ id, latitude, longitude, placeId, mapsUri })),
-      unlocated: researchIds.filter((id) => !anchors.some((anchor) => anchor.id === id)), routable: Boolean(process.env.GOOGLE_ROUTES_API_KEY) }, { headers: { "Cache-Control": "no-store" } });
+    const body = { ...result, anchors: researchAnchors.map(({ id, latitude, longitude, placeId, mapsUri }) => ({ id, latitude, longitude, placeId, mapsUri })),
+      unlocated: researchIds.filter((id) => !anchors.some((anchor) => anchor.id === id)), routable: Boolean(process.env.GOOGLE_ROUTES_API_KEY) };
+    // 寄り道が1件も見つからなかったとき（一時的な失敗の可能性）は覚えない
+    if (Array.isArray(result.detours) && result.detours.length) resultCache.set(cacheKey, body);
+    return Response.json(body, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return Response.json({ error: "寄り道候補を取得できませんでした。時間をおいて再試行してください。" }, { status: 503 });
   }

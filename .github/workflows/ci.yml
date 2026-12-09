@@ -21,3 +21,12 @@ jobs:
       - run: npm test
       # LayoutProps などの型は next build（typegen）で作られるので、型チェックはビルドに含める
       - run: npm run build
+      # 画面の動きを確かめる E2E テスト（外部 API のキーは使わない）
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7
