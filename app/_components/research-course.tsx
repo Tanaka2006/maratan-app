@@ -6,6 +6,7 @@ import { bestAxisOrder, DETOUR_CATEGORY_LABELS, metersBetween } from "../_data/l
 import { isKnownClosed } from "../_data/real-planner";
 import type { ResearchWork } from "../_data/research-works";
 import type { ResearchSpot } from "../_data/research-spots";
+import { seichiSubmitUrl, UNOFFICIAL_DETAIL, UNOFFICIAL_LABEL } from "../_data/seichi-source";
 import { displayVersion } from "../_data/work-genres";
 import { formatMinutes, todayInJapan } from "../_data/format";
 import GoogleSpotMap, { osmEmbedUrl, type MapPoint } from "./google-spot-map";
@@ -65,7 +66,8 @@ function placeUrl(spot: ResearchSpot) {
 function spotNotes(spot: ResearchSpot) {
   const notes: Array<{ tag: string; detail: string }> = [];
   if (spot.granularity !== "地点") notes.push({ tag: "おおよその場所", detail: `${spot.granularity}単位の候補です。正確な場所は出典で確認してください。` });
-  if (spot.sourceStage.startsWith("推しワク")) notes.push({ tag: "現地未確認", detail: "紹介サイトの掲載情報です。現地の状況は確認できていません。" });
+  if (spot.sourceKind === "unofficial") notes.push({ tag: UNOFFICIAL_LABEL, detail: `${UNOFFICIAL_DETAIL}${spot.discoverer ? `見つけた人：${spot.discoverer.name}` : ""}` });
+  else if (spot.sourceStage.startsWith("推しワク")) notes.push({ tag: "現地未確認", detail: "紹介サイトの掲載情報です。現地の状況は確認できていません。" });
   else if (spot.sourceStage !== "本文記載確認") notes.push({ tag: "出典を確認中", detail: "作品との関係を出典で確認している途中の地点です。" });
   return notes;
 }
@@ -77,7 +79,9 @@ function SpotDetails({ spot }: { spot: ResearchSpot }) {
       {spotNotes(spot).map((note) => <p key={note.tag}>{note.detail}</p>)}
       <div className="disclosure-links">
         <a href={placeUrl(spot)} target="_blank" rel="noreferrer">Googleマップで場所を見る ↗</a>
-        <a href={spot.sourceUrl} target="_blank" rel="noreferrer">出典 ↗</a>
+        {spot.sourceKind === "unofficial"
+          ? <a href={spot.sourceUrl} target="_blank" rel="noreferrer">{spot.discoverer ? `${spot.discoverer.name}さんの投稿` : "見つけた人の投稿"} ↗</a>
+          : <a href={spot.sourceUrl} target="_blank" rel="noreferrer">出典 ↗</a>}
         {spot.listingUrl ? <a href={spot.listingUrl} target="_blank" rel="noreferrer">推しワク掲載ページ ↗</a> : null}
       </div>
     </div>
@@ -275,11 +279,14 @@ export default function ResearchCourse({ work, region, options, onBack }: { work
           const checked = selectedIds.includes(spot.id);
           const disabled = !checked && selectedIds.length >= MAX_STOPS;
           return <li className={`choose-item${checked ? " is-selected" : ""}${disabled ? " is-disabled" : ""}`} key={spot.id}>
-            <label><input type="checkbox" checked={checked} disabled={disabled} onChange={() => toggleSpot(spot.id)} /><strong>{spot.name}</strong>{spotNotes(spot).map((note) => <span className="spot-tag" key={note.tag} title={note.detail}>{note.tag}</span>)}</label>
+            <label><input type="checkbox" checked={checked} disabled={disabled} onChange={() => toggleSpot(spot.id)} /><strong>{spot.name}</strong>{spotNotes(spot).map((note) => <span className={`spot-tag${note.tag === UNOFFICIAL_LABEL ? " is-unofficial" : ""}`} key={note.tag} title={note.detail}>{note.tag}</span>)}
+              {spot.sourceKind === "unofficial" && spot.discoverer ? <small className="spot-credit">発見：{spot.discoverer.url ? <a href={spot.discoverer.url} target="_blank" rel="noreferrer">{spot.discoverer.name}</a> : spot.discoverer.name}</small> : null}</label>
             <SpotDetails spot={spot} />
           </li>;
         })}</ul>
         {selectedIds.length >= MAX_STOPS && spots.length > MAX_STOPS ? <p className="field-hint">入れ替えるときは、選択中の地点のチェックを外してください。</p> : null}
+        {spots.some((spot) => spot.sourceKind === "unofficial") ? <p className="field-hint"><span className="spot-tag is-unofficial">{UNOFFICIAL_LABEL}</span> は、ファンが見つけて発信した場所です。見つけた人の投稿を出典にしています。</p> : null}
+        <p className="field-hint submit-hint">この地域で、ほかにも作品の場所を知っていますか？ <a href={seichiSubmitUrl({ work: work.title, region })} target="_blank" rel="noreferrer">聖地の情報を送る ↗</a></p>
         {activeMapPoint ? <div className="verified-map-frame research-map">
           <GoogleSpotMap spots={mapSpots} detours={detours} activeId={activeMapPoint.id} onSelect={setActiveMapId}
             fallback={<><iframe title="選んだ聖地の地図" src={osmEmbedUrl([...mapSpots, ...detours], activeMapPoint)} loading="lazy" referrerPolicy="no-referrer" /><small>地図 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></small></>} />
@@ -303,7 +310,7 @@ export default function ResearchCourse({ work, region, options, onBack }: { work
             return <li key={point.id} className={point.detour ? "is-detour" : undefined}>
               <div className="plan-stop">
                 <span className="stop-number" aria-hidden="true">{index + 1}</span>
-                <span className="plan-stop-name"><strong>{point.name}</strong>{point.detour ? <small>{DETOUR_CATEGORY_LABELS[point.detour.category]}の寄り道</small> : null}</span>
+                <span className="plan-stop-name"><strong>{point.name}{!point.detour && ordered.find((spot) => spot.id === point.id)?.sourceKind === "unofficial" ? <span className="spot-tag is-unofficial">{UNOFFICIAL_LABEL}</span> : null}</strong>{point.detour ? <small>{DETOUR_CATEGORY_LABELS[point.detour.category]}の寄り道</small> : null}</span>
                 {point.detour ? <div className="order-buttons"><button type="button" className="stop-remove" onClick={() => toggleDetour(point.id)} aria-label={`${point.name}をコースから外す`}>✕ 外す</button></div>
                   : ordered.length > 1 ? <div className="order-buttons">
                     <button type="button" onClick={() => moveSpot(point.id, -1)} disabled={seichiIndex === 0} aria-label={`${point.name}を一つ前へ`}>↑</button>

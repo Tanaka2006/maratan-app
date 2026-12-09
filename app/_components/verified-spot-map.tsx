@@ -11,6 +11,7 @@ import GoogleSpotMap, { osmEmbedUrl } from "./google-spot-map";
 import LegSummary from "./leg-summary";
 import ShareCourse from "./share-course";
 import { courseUrl, sharedSelection, type CourseOptions } from "../_data/course-url";
+import { seichiSubmitUrl, UNOFFICIAL_DETAIL, UNOFFICIAL_LABEL } from "../_data/seichi-source";
 import type { LegOption, TransitKind } from "../_data/transit-label";
 
 type ApiLeg = VerifiedLeg & { source: "google-routes" | "registered"; walkingMeters: number | null; fareYen: number | null;
@@ -254,18 +255,21 @@ export default function VerifiedSpotMap({ work, spots, region, options, onBack }
             <label className="spot-select">
               <input type="checkbox" checked={checked} onChange={() => { toggleSpot(spot.id); setActiveId(spot.id); }} disabled={disabled} />
               <span className="stop-number" aria-hidden="true">{index + 1}</span>
-              <span className="spot-select-text"><strong>{spot.name}</strong>{spot.relationship_note ? <small>{spot.relationship_note}</small> : null}</span>
+              <span className="spot-select-text"><strong>{spot.name}{spot.source_kind === "unofficial" ? <span className="spot-tag is-unofficial" title={UNOFFICIAL_DETAIL}>{UNOFFICIAL_LABEL}</span> : null}</strong>{spot.relationship_note ? <small>{spot.relationship_note}</small> : null}</span>
             </label>
             <details className="detail-disclosure spot-disclosure"><summary>注意・出典</summary><div className="disclosure-body">
               <p>{spot.access_note}</p>
               {spot.entrance_note ? <p>入口・集合場所：{spot.entrance_note}</p> : null}
               <p className="field-hint">ピンは施設の中心付近で、作品と同じ撮影場所とは限りません。{spot.source_checked_at ? `（出典確認日：${spot.source_checked_at}）` : ""}</p>
-              <div className="disclosure-links"><button type="button" className="text-button" onClick={() => setActiveId(spot.id)}>地図の中心に表示</button><a href={mapsUrl(spot)} target="_blank" rel="noreferrer">Googleマップ ↗</a><a href={spot.source_url} target="_blank" rel="noreferrer">作品との関係の出典 ↗</a>{spot.coordinate_source_url ? <a href={spot.coordinate_source_url} target="_blank" rel="noreferrer">位置の出典 ↗</a> : null}{spot.official_url ? <a href={spot.official_url} target="_blank" rel="noreferrer">公式情報 ↗</a> : null}</div>
+              <div className="disclosure-links"><button type="button" className="text-button" onClick={() => setActiveId(spot.id)}>地図の中心に表示</button><a href={mapsUrl(spot)} target="_blank" rel="noreferrer">Googleマップ ↗</a>{spot.source_kind === "unofficial"
+                ? <a href={spot.source_url} target="_blank" rel="noreferrer">{spot.discoverer ? `${spot.discoverer.name}さんの投稿` : "見つけた人の投稿"}（{UNOFFICIAL_LABEL}） ↗</a>
+                : <a href={spot.source_url} target="_blank" rel="noreferrer">作品との関係の出典 ↗</a>}{spot.coordinate_source_url ? <a href={spot.coordinate_source_url} target="_blank" rel="noreferrer">位置の出典 ↗</a> : null}{spot.official_url ? <a href={spot.official_url} target="_blank" rel="noreferrer">公式情報 ↗</a> : null}</div>
             </div></details>
           </li>;
         })}</ol>
       </div> : <p role="status">この地域には地図に表示できる聖地がありません。</p>}
       {selectedIds.length >= MAX_SPOTS && regionSpots.length > MAX_SPOTS ? <p className="field-hint">入れ替えるときは、選択中の聖地のチェックを外してください。</p> : null}
+      <p className="field-hint submit-hint">この地域で、ほかにも作品の場所を知っていますか？ <a href={seichiSubmitUrl({ work: work.title, region })} target="_blank" rel="noreferrer">聖地の情報を送る ↗</a></p>
 
       <section className="verified-course-form" aria-labelledby="plan-form-heading">
         <h2 id="plan-form-heading">② 日にちと時間を決める</h2>

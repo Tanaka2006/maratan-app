@@ -27,6 +27,9 @@ export type VerifiedSpot = {
   closed_weekdays: number[];
   closed_last_friday: boolean;
   notes: string | null;
+  /** 省略時は official。unofficial はファンが見つけて発信した聖地。 */
+  source_kind?: "official" | "unofficial";
+  discoverer?: { name: string; url?: string } | null;
   kind?: "seichi" | "detour";
   category?: string | null;
   local_relevance?: string | null;

@@ -1,6 +1,6 @@
 import previewWorks from "./research-works-preview.json";
-import previewSpots from "./research-spots-preview.json";
-import oshiWakuSpots from "./oshiwaku-spots-preview.json";
+import fanSpots from "./fan-spots.json";
+import { allResearchSpots } from "./research-spots";
 
 export type ResearchWork = {
   id: string;
@@ -21,7 +21,7 @@ export type ResearchCatalog = {
 
 const localSpotCount = new Map<string, number>();
 const localRegionCounts = new Map<string, Record<string, number>>();
-for (const spot of [...previewSpots, ...oshiWakuSpots]) {
+for (const spot of allResearchSpots) {
   localSpotCount.set(spot.workId, (localSpotCount.get(spot.workId) ?? 0) + 1);
   const counts = localRegionCounts.get(spot.workId) ?? {};
   counts[spot.region] = (counts[spot.region] ?? 0) + 1;
@@ -32,7 +32,8 @@ function withLocalCounts<T extends { id: string; spot_count: number }>(work: T):
   return { ...work, spot_count: localSpotCount.get(work.id) ?? work.spot_count, region_counts: localRegionCounts.get(work.id) ?? {} };
 }
 const previewCatalog: ResearchCatalog = {
-  works: previewWorks.map(withLocalCounts),
+  // ファンが見つけた聖地の作品で、調査CSVにまだない作品も一覧に入れる。
+  works: [...previewWorks, ...(fanSpots.works as typeof previewWorks).filter((work) => !previewWorks.some((item) => item.id === work.id))].map(withLocalCounts),
   error: false,
   source: "csv-preview",
 };

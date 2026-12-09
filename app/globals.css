@@ -442,3 +442,9 @@ footer small { border-top: 1px solid #4a433f; color: #cfc6c0; display: block; fo
 
 .stop-number { background: var(--orange-action); }
 .detour-search-section > .field-hint { margin-top: 12px; }
+/* ファンが見つけた聖地（非公式） */
+.spot-tag.is-unofficial { background: #f1ecfb; color: #5b3fa3; }
+.spot-credit { color: var(--muted); display: block; flex-basis: 100%; font-size: 12px; font-weight: 500; margin-left: 34px; }
+.spot-select-text .spot-tag { margin-left: 6px; vertical-align: 2px; }
+.submit-hint a { color: var(--orange-deep); font-weight: 700; }
+.plan-stop-name .spot-tag { margin-left: 6px; vertical-align: 2px; }

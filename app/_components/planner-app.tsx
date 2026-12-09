@@ -6,6 +6,7 @@ import type { MatchedWork, VerifiedLeg, VerifiedSpot } from "../_data/anilist-ty
 import type { ResearchCatalog, ResearchWork } from "../_data/research-works";
 import { displayVersion, matchesGenre, workTypeLabel, type GenreFilter } from "../_data/work-genres";
 import { courseUrl, readCourseUrl, type CourseOptions } from "../_data/course-url";
+import { seichiSubmitUrl } from "../_data/seichi-source";
 import AniListLookup from "./anilist-lookup";
 import DetourSearch from "./detour-search";
 import ResearchCourse from "./research-course";
@@ -305,7 +306,7 @@ export default function PlannerApp({ researchCatalog, publishedWorks, initialCou
           <nav aria-labelledby="footer-sources">
             <h2 id="footer-sources">データの出典</h2>
             <ul>
-              <li>聖地の情報：各作品の公式・自治体・観光協会などの掲載（各地点の「出典」から確認できます）</li>
+              <li>聖地の情報：各作品の公式・自治体・観光協会などの掲載と、ファンの発見（各地点の「出典」から確認できます）</li>
               <li>お店・施設・経路：<a href="https://mapsplatform.google.com/" target="_blank" rel="noreferrer">Google マップ</a></li>
               <li>アニメ作品の候補：<a href="https://anilist.co/" target="_blank" rel="noreferrer">AniList</a></li>
               <li>地図：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></li>
@@ -315,6 +316,8 @@ export default function PlannerApp({ researchCatalog, publishedWorks, initialCou
             <h2 id="footer-about">このサイトについて</h2>
             <ul>
               <li>寄り道の紹介文の一部は AI（Gemini）が作成しています</li>
+              <li><a href={seichiSubmitUrl()} target="_blank" rel="noreferrer">聖地の情報を送る</a></li>
+              <li>「非公式」の聖地は、ファンが見つけて発信した場所です。見つけた人の投稿を出典にしています</li>
               <li><a href="https://github.com/Tanaka2006/maratan-app" target="_blank" rel="noreferrer">ソースコード（GitHub）</a></li>
             </ul>
           </nav>

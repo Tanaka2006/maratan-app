@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 // 地域の寄り道は同梱データではなく、Gemini（Google マップ グラウンディング）と Places API から取得する。
 // 聖地の座標はクライアントの値を信用せず、同梱の確認済みデータ（verified-seichi.json）から取り直す。
 
-// spotIds は同梱の確認済み聖地（p_...）、researchSpotIds は同梱の調査リストの地点（r_... / oshi_...）。どちらか一方を受け取る。
+// spotIds は同梱の確認済み聖地（p_...）、researchSpotIds は同梱の調査リストの地点（r_... / oshi_... / fan_...）。どちらか一方を受け取る。
 type Input = { workId: string; region: string; spotIds?: string[]; researchSpotIds?: string[]; visitDate: string; pinPlaceId?: string };
 
 const rateLimited = createRateLimiter(6);
@@ -23,7 +23,7 @@ function validate(value: unknown): Input | null {
   const ids = item.spotIds ?? item.researchSpotIds;
   if ((item.spotIds === undefined) === (item.researchSpotIds === undefined)) return null;
   if (item.pinPlaceId !== undefined && !isPlaceId(item.pinPlaceId)) return null;
-  const pattern = item.spotIds ? /^p_[a-z0-9]+$/ : /^(?:r_[a-z0-9]+|oshi_sp-[a-z0-9]+)$/;
+  const pattern = item.spotIds ? /^p_[a-z0-9]+$/ : /^(?:r_[a-z0-9]+|oshi_sp-[a-z0-9]+|fan_[a-z0-9-]+)$/;
   if (!Array.isArray(ids) || ids.length < 1 || ids.length > 3 ||
     ids.some((id) => typeof id !== "string" || !pattern.test(id)) || new Set(ids).size !== ids.length) return null;
   if (typeof item.visitDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.visitDate)) return null;
