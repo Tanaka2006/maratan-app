@@ -8,7 +8,7 @@
 | `app/_data/research-spots-preview.json` | 調査CSVの地点（出典付き、座標は未確認） | 調査リストのコース（位置は Places API で推定） |
 | `app/_data/oshiwaku-spots-preview.json` | 推しワク掲載の補足地点（現地未確認） | 同上 |
 | `app/_data/fan-spots.json` | **ファンが見つけた聖地（非公式）**。見つけた人の投稿を出典にする | 調査リストのコース（「非公式」タグと発見者のクレジット付き） |
-| `app/_data/verified-seichi.json` | **確認済みの聖地**（座標・訪問条件・出典を確認した地点）、出典のある移動区間、AniList ID | 「所要時間つき」のコース、AniList からの照合 |
+| `app/_data/verified-seichi.json` | **位置確認済みの聖地**（作品との関係の出典と、座標の出典がある地点。訪問条件は確認できたものだけ）、出典のある移動区間、AniList ID | 「位置確認済み」の聖地、AniList からの照合 |
 
 ## 聖地の考え方
 
@@ -64,3 +64,10 @@
 ## 調査リストを作り直す
 
 元の調査CSVから `node scripts/build-research-spots.mjs <CSVのパス>` で `research-spots-preview.json` を作り直せます。以前の Supabase 用の SQL（migrations・seed）は、コミット `f25735b` 以前の `supabase/` にあります。
+
+## 位置確認済みの聖地を増やすとき
+
+1. 調査リスト（`research-spots-preview.json` / `fan-spots.json` など）にある地点から選ぶ。作品との関係の出典（`source_url`）はその地点の出典を使う。
+2. 座標は、地点の記事・地図データなど**出典を示せるもの**から取り、`coordinate_source_url` に入れる（例：英語版 Wikipedia の記事、OpenStreetMap の要素）。
+3. 営業時間・予約・入場料は、公式情報で確かめられたものだけ入れる。確かめていないものは `hours_status: "unknown"`、`reservation_status: "unknown"`、`admission_yen: null` にする。
+4. 同じ地域の調査リストの地点と名前が同じ（表記ゆれを含む）場合、コース画面では位置確認済みのほうだけが表示される（`app/_data/seichi-merge.ts`）。

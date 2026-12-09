@@ -80,7 +80,7 @@ export default function PlannerApp({ researchCatalog, publishedWorks, initialCou
   const query = normalizeSearch(search.trim());
   const publishedById = useMemo(() => new Map(publishedWorks.map((work) => [work.id, work])), [publishedWorks]);
 
-  // 地図・所要時間を出せる作品を先頭に、次に「1つの地域で巡れる聖地が多い」作品を前に並べる（コースを作りやすい順）。
+  // 位置確認済みの聖地がある作品を先頭に、次に「1つの地域で巡れる聖地が多い」作品を前に並べる（コースを作りやすい順）。
   const orderedWorks = useMemo(() => {
     const spotsInBestRegion = (work: ResearchWork) => {
       const published = publishedById.get(work.id);
@@ -261,7 +261,7 @@ export default function PlannerApp({ researchCatalog, publishedWorks, initialCou
                 <span className="result-count" role="status">{filtering ? `${matchingGroups.length}作品` : `全${totalGroups}作品`}</span>
               </div>
               {openError ? <p className="inline-error" role="alert">{openError}</p> : null}
-              {matchingWorks.some((work) => publishedById.has(work.id)) ? <p className="list-legend"><span className="ready-badge">所要時間つき</span>の地域は、移動時間の目安まで計算できます。</p> : null}
+              {matchingWorks.some((work) => publishedById.has(work.id)) ? <p className="list-legend"><span className="ready-badge">位置確認済み</span>の地域には、地図上の位置を出典で確かめた聖地があります。</p> : null}
 
               {visibleGroups.length ? <div className="research-grid">{visibleGroups.map((group) => {
                 const ready = group.works.some((work) => publishedById.has(work.id));
@@ -281,7 +281,7 @@ export default function PlannerApp({ researchCatalog, publishedWorks, initialCou
                         const opening = openingKey === key;
                         return <button type="button" key={region} className={regionReady ? "is-ready" : ""} disabled={Boolean(openingKey)} onClick={() => openWork(work.id, region)} aria-label={`${work.title}${several ? `（${workLabel(work)}）` : ""}・${region}のコースを作る`}>
                           <span className="region-name"><PinIcon />{region}</span>
-                          <span className="region-meta">{opening ? "読み込み中…" : <>{regionReady ? <span className="ready-badge">所要時間つき</span> : null}{count ? `聖地${count}か所` : null}<span aria-hidden="true" className="region-arrow">→</span></>}</span>
+                          <span className="region-meta">{opening ? "読み込み中…" : <>{regionReady ? <span className="ready-badge">位置確認済み</span> : null}{count ? `聖地${count}か所` : null}<span aria-hidden="true" className="region-arrow">→</span></>}</span>
                         </button>;
                       })}</div>
                     </div>;
@@ -304,7 +304,7 @@ export default function PlannerApp({ researchCatalog, publishedWorks, initialCou
 
             <details className="detail-disclosure scope-disclosure"><summary>コースの作り方と注意点</summary><div className="disclosure-body">
               <p>作品と地域を選び、巡りたい聖地を最大3件選ぶと、訪問順の案を作ります。聖地の間や前後で寄れる地元の味・文化スポットは、AI（Gemini）がGoogleマップの情報から探します。</p>
-              <p><strong>所要時間つきの地域</strong>では、訪問日と使える時間から移動時間の目安も計算します。それ以外の地域では、各区間の移動をGoogleマップで確認してください。</p>
+              <p>どの地域でも、訪問日と使える時間から移動時間の目安を計算します。<strong>位置確認済み</strong>の聖地は出典で確かめた位置を使い、それ以外の聖地はGoogleマップの検索結果から位置を推定します。計算できなかった区間は、Googleマップで確認してください。</p>
               <p>学校・住宅地・施設の敷地には許可なく立ち入らず、出発前に公式情報とGoogleマップで確認してください。</p>
             </div></details>
           </section>

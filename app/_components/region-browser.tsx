@@ -23,7 +23,7 @@ function splitTown(region: string) {
  */
 export default function RegionBrowser({ works, readyRegions, openingKey, onOpen, onSearchFood }: {
   works: readonly ResearchWork[];
-  /** 所要時間つきで開ける「作品ID/地域」 */
+  /** 位置確認済みの聖地がある「作品ID/地域」 */
   readyRegions: ReadonlySet<string>;
   openingKey: string;
   onOpen: (workId: string, region: string) => void;
@@ -77,7 +77,7 @@ export default function RegionBrowser({ works, readyRegions, openingKey, onOpen,
         return <button type="button" key={key} className={ready ? "is-ready" : ""} disabled={Boolean(openingKey)} onClick={() => onOpen(work.id, town.region)}
           aria-label={`${work.title}・${town.region}のコースを作る`}>
           <span className="region-name town-work"><strong>{work.title}</strong><small>{workTypeLabel(work)}{version ? `・${version}` : ""}</small></span>
-          <span className="region-meta">{openingKey === key ? "読み込み中…" : <>{ready ? <span className="ready-badge">所要時間つき</span> : null}{spots ? `${spots}か所` : null}<span aria-hidden="true" className="region-arrow">→</span></>}</span>
+          <span className="region-meta">{openingKey === key ? "読み込み中…" : <>{ready ? <span className="ready-badge">位置確認済み</span> : null}{spots ? `${spots}か所` : null}<span aria-hidden="true" className="region-arrow">→</span></>}</span>
         </button>;
       })}</div>
       <button type="button" className="text-button town-food" onClick={() => onSearchFood(town.name.replace(/(市|町|村|地域)$/, ""))}>{town.name}の名物・お店を探す →</button>
