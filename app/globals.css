@@ -473,3 +473,22 @@ footer small { border-top: 1px solid #4a433f; color: #cfc6c0; display: block; fo
 .prefecture-select { background: #fff; border: 1px solid var(--line-strong); border-radius: 12px; color: var(--ink); display: none; font-size: 16px; height: 48px; padding: 0 12px; width: 100%; }
 @media (max-width: 620px) { .prefecture-select { display: block; } .prefecture-chips { display: none; } }
 .search-mode-tabs { scroll-margin-top: 84px; }
+/* 共通のコース画面 */
+.research-course-result h2 { font-size: 19px; margin: 0 0 10px; }
+.research-course-result h2 + .plan-fields { margin-top: 0; }
+.research-course-result h2#plan-heading { border-top: 1px solid #f1dccd; margin-top: 16px; padding-top: 16px; }
+.plan-fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin: 8px 0 12px; }
+.plan-fields label { color: var(--ink); display: grid; font-size: 13px; font-weight: 700; gap: 4px; }
+.plan-fields input, .plan-fields select { background: #fff; border: 1px solid var(--line-strong); border-radius: 10px; color: var(--ink); font-size: 16px; height: 44px; padding: 0 10px; width: 100%; }
+.plan-fields .input-with-unit input { width: 90px; }
+.plan-fields small { color: var(--muted); font-size: 12px; font-weight: 500; }
+.research-course-result .stay-disclosure { border-top: 0; margin: 0; }
+.research-course-result .status-card { margin: 0 0 12px; }
+.status-total small { color: var(--muted); font-size: 13px; font-weight: 500; margin-left: 4px; }
+.plan-leg-box.is-long { border-color: #ead49e; }
+.plan-stop-name small { align-items: center; display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.spot-tag.is-verified { background: var(--green-soft); color: var(--green); }
+.course-detours { margin-top: 28px; }
+.course-screen .research-course-result .text-button { display: block; margin: 0 0 8px; min-height: 32px; }
+.example-chips { align-items: center; }
+.example-chips-label { color: var(--muted); font-size: 13px; font-weight: 700; margin-right: 2px; }

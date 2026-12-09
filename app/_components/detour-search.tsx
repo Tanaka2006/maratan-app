@@ -8,7 +8,6 @@ type Result = {
   works: Array<{ workId: string; title: string }>;
 };
 
-const EXAMPLES = ["うに", "地酒", "和菓子", "郷土料理", "伝統工芸"];
 
 /**
  * 「うに」「地酒」「和菓子」などで、聖地がある地域の地元の店・施設を探す。
@@ -18,7 +17,15 @@ function SearchIcon() {
   return <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>;
 }
 
-export default function DetourSearch({ onOpen, openingKey, initialQuery = "" }: { onOpen: (workId: string, region: string, pinPlaceId?: string) => void; openingKey: string; initialQuery?: string }) {
+/** 例として出す町（聖地が多い町）。押すとその町の名物・地元のお店を探す。 */
+export type ExampleTown = { label: string; word: string };
+
+export default function DetourSearch({ onOpen, openingKey, initialQuery = "", exampleTowns = [] }: {
+  onOpen: (workId: string, region: string, pinPlaceId?: string) => void;
+  openingKey: string;
+  initialQuery?: string;
+  exampleTowns?: readonly ExampleTown[];
+}) {
   const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<Result[] | null>(null);
   const [searched, setSearched] = useState("");
@@ -57,14 +64,16 @@ export default function DetourSearch({ onOpen, openingKey, initialQuery = "" }: 
       <div className="search-controls">
         <form className="search-field detour-search-form" onSubmit={(event) => { event.preventDefault(); void search(query); }} role="search">
           <SearchIcon />
-          <input id="detour-search" type="search" enterKeyHint="search" autoComplete="off" maxLength={40} placeholder="例：うに／地酒／和菓子" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <input id="detour-search" type="search" enterKeyHint="search" autoComplete="off" maxLength={40} placeholder="例：うどん／地酒／豊橋" value={query} onChange={(event) => setQuery(event.target.value)} />
           <button type="submit" disabled={loading || !query.trim()}>{loading ? "探しています…" : "探す"}</button>
         </form>
-        <div className="example-chips" aria-label="キーワードの例">{EXAMPLES.map((word) =>
-          <button type="button" key={word} disabled={loading} onClick={() => void search(word)}>{word}</button>)}</div>
+        {exampleTowns.length ? <div className="example-chips" role="group" aria-label="聖地の多い町の名物を探す">
+          <span className="example-chips-label">聖地の多い町から：</span>
+          {exampleTowns.map((town) => <button type="button" key={town.word} disabled={loading} onClick={() => void search(town.word)}>{town.label}</button>)}
+        </div> : null}
       </div>
     </div>
-    <p className="field-hint">聖地がある地域の、地元のお店や施設を探します。お店を選ぶと、そのお店に寄るコースを作れます。</p>
+    <p className="field-hint">食べたいもの・買いたいもの、または町の名前から、聖地がある地域の地元のお店や施設を探します。お店を選ぶと、そのお店に寄るコースを作れます。</p>
 
     <h2 id="detour-search-heading" className="sr-only">食・お店・施設の検索結果</h2>
     {loading ? <p className="loading-note" role="status">地域とお店を探しています…（10秒ほどかかることがあります）</p> : null}

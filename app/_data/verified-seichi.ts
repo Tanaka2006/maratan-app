@@ -44,11 +44,15 @@ export function createVerifiedStore(data: VerifiedData, works: readonly WorkRow[
     return legs.filter((leg) => set.has(leg.from_spot_id) && set.has(leg.to_spot_id));
   }
 
+  function verifiedSpotById(id: string) {
+    return spots.find((spot) => spot.id === id) ?? null;
+  }
+
   function workByAnilistId(anilistId: number): MatchedWork | null {
     const workId = Object.keys(anilistIds).find((id) => anilistIds[id] === anilistId);
     const work = workId ? worksById.get(workId) : undefined;
     return work ? { id: work.id, title: work.title, version: work.version, regions: work.regions, anilist_id: anilistId } : null;
   }
 
-  return { publishedWorks, verifiedSpotsForWork, verifiedSpotsByIds, legsAmong, workByAnilistId };
+  return { publishedWorks, verifiedSpotsForWork, verifiedSpotsByIds, verifiedSpotById, legsAmong, workByAnilistId };
 }
