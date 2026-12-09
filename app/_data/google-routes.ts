@@ -63,8 +63,24 @@ export async function routeOption(from: RouteEnd, to: RouteEnd, mode: "walking" 
   } catch { return null; }
 }
 
+// 同じ区間・同じ日の結果を1時間だけ覚えておき、Routes API の呼び出し（課金）を減らす。
+// サーバーレスではインスタンスごとの記録だが、同じ人が地点を付け外しするたびに呼び直すのは防げる。
+const legCache = new Map<string, { at: number; leg: LegResult | null }>();
+const LEG_CACHE_MS = 60 * 60_000;
+const LEG_CACHE_MAX = 500;
+
 /** 徒歩とバス・電車の両方を調べ、速いほうを選ぶ。もう一方も比較用に返す。 */
 export async function computeLeg(from: RouteEnd, to: RouteEnd, date: string, key: string): Promise<LegResult | null> {
+  const cacheKey = JSON.stringify([from, to, date]);
+  const cached = legCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < LEG_CACHE_MS) return cached.leg;
+  const leg = await computeLegUncached(from, to, date, key);
+  if (legCache.size >= LEG_CACHE_MAX) legCache.delete(legCache.keys().next().value!);
+  legCache.set(cacheKey, { at: Date.now(), leg });
+  return leg;
+}
+
+async function computeLegUncached(from: RouteEnd, to: RouteEnd, date: string, key: string): Promise<LegResult | null> {
   const [walking, transit] = await Promise.all([routeOption(from, to, "walking", date, key), routeOption(from, to, "transit", date, key)]);
   const picked = chooseLeg(walking, transit);
   if (!picked) return null;

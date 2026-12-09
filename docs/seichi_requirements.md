@@ -154,7 +154,7 @@ AIが役割を持つのは**コース候補の選択と寄り道の探索・推�
 
 座標をDBに持たない調査リストの作品・地域でも、要件の軸（聖地と地域スポットをつなぐコースの目安と、区間ごとのGoogleマップ確認）を使えるようにする。選んだ地点（出典付きの名称）の位置だけをPlaces APIのテキスト検索で推定し（地図APIで聖地そのものを探すことはしない）、同じ地域から大きく外れた検索結果は基準から除く。見つけた寄り道は、聖地の順番を変えずに聖地と聖地の区間の中へ差し込み、寄り道を含む区間ごとのGoogleマップリンクを表示する。この場合、移動時間は計算せずGoogleマップでの確認を案内する。
 
-コース作成・再計算時（`POST /api/itinerary`）は、クライアントから受け取ったPlace IDだけを使い、Places APIで位置・営業状態・休業曜日を取り直す。寄り道の紹介文はAIの作成であり、作品との関係を示さないことと、店舗情報の出典がGoogleマップであることを画面に表示する。GeminiまたはPlaces APIが使えない場合、寄り道は「見つからない／取得できない」と表示し、基本コースは引き続き利用できる。Routes APIの設定がない場合は寄り道の候補とリンクだけを示し、コースへの追加はできない。
+コース画面は、確認済みの聖地と調査リストの聖地で共通（`app/_components/course-planner.tsx`）。訪問順・滞在・所要時間の判定は画面側で行い、区間の移動時間だけを `POST /api/legs` で計算する。寄り道の紹介文はAIの作成であり、作品との関係を示さないことと、店舗情報の出典がGoogleマップであることを画面に表示する。GeminiまたはPlaces APIが使えない場合、寄り道は「見つからない／取得できない」と表示し、基本コースは引き続き利用できる。Routes APIの設定がない場合は寄り道の候補とリンクだけを示し、コースへの追加はできない。
 
 運営者がCSVで地点を登録し、公開前に作品との関係、重複、座標、立入可否、リンクを確認する。閉店・立入禁止・誤登録を把握した地点は公開停止できるようにする。調査済みでも日本国内の聖地を網羅したとは表示しない。
 
@@ -170,7 +170,7 @@ AIが役割を持つのは**コース候補の選択と寄り道の探索・推�
 | 地図で当日の経路を確認 | Google Maps URLs | 隣り合う訪問地点間の両地点と移動手段をリンクへ入れる。Googleマップで日時を指定して確認してもらう |
 | おすすめコースの選択 | Gemini API（Interactions API） | 計算済み候補のIDを選び、根拠に基づく理由を返す。キーはサーバー側で保管 |
 | 地域の寄り道の取得 | Gemini API（`generateContent`＋Googleマップ グラウンディング）、Places API (New) | 聖地の間・前後で地域の食・文化に触れられる場所を探し、Place Detailsで実在・営業状態・位置を確認する。キーはサーバー側で保管 |
-| Webアプリ内API | `GET /api/works`、`GET /api/spots`、`POST /api/itinerary` | 条件入力を受け、公開データ・コース候補・概算・要確認理由を返す |
+| Webアプリ内API | `GET /api/spots`、`GET /api/research-spots`、`POST /api/detours`、`POST /api/legs` | 条件入力を受け、公開データ・コース候補・概算・要確認理由を返す |
 
 ### 9.1 画面別API仕様と実装状況
 
@@ -178,15 +178,15 @@ AIが役割を持つのは**コース候補の選択と寄り道の探索・推�
 | --- | --- | --- | --- |
 | ① 作品を検索 | `GET /api/anilist/search` → AniList、`GET /api/anilist/match` → 同梱データ | AniList候補IDを独自DBと照合。未登録・聖地未確認作品は対応外と表示 | 実装済み |
 | ② 聖地を地図で選ぶ | `GET /api/anilist/match` → 同梱データ、地図表示 | 確認済み聖地の座標と根拠を表示。地図APIは聖地の取得元にしない | 現在はOpenStreetMap埋込。`GET /api/spots` とGoogle Maps JavaScript APIは未実装 |
-| ③ 日付・地点・周遊時間を入力 | `POST /api/itinerary` | 1～3聖地、日付、周遊時間、所属・登録済み休業日をサーバーで検証 | 実装済み。開始・終了地点や帰着希望時刻は入力しない |
+| ③ 日付・地点・周遊時間を入力 | 画面内（共通のコース画面） | 1～3聖地、日付、周遊時間、登録済み休業日を判定 | 実装済み。開始・終了地点や帰着希望時刻は入力しない |
 | ④ 移動を調べる | Google Routes API `computeRoutes`、Google Maps URLs | 選択地点同士の隣接区間だけ徒歩・公共交通を照会し、概算とリンクを表示 | Routesキー設定時に実行。未設定・取得不能時は出典付き登録済み区間があれば代用し明示 |
-| ⑤ コース候補を作る | `POST /api/itinerary` → 同梱データ＋Routes API | 訪問順を比較し、滞在・地点間移動・余裕と周遊時間を判定 | 基本コースを実装。乗車便・時間帯別営業時間・帰着は判定しない |
+| ⑤ コース候補を作る | `POST /api/legs` → 同梱の区間データ＋Routes API | 訪問順を比較し、滞在・地点間移動・余裕と周遊時間を判定 | 基本コースを実装。乗車便・時間帯別営業時間・帰着は判定しない |
 | ⑥ おすすめを選ぶ | Gemini Interactions API | 計算済み候補IDと理由を返す。サーバーでID検査、障害時は固定基準に戻す | Geminiキー設定時に実行 |
 | ⑦ 寄り道を探す | `POST /api/detours` → Gemini（Googleマップ グラウンディング）＋Places API | 基本コース作成後に、選んだ聖地の間・前後で地域の食・文化に触れられる場所を最大6件返す。根拠のない場所・営業終了・遠すぎる場所は除く | 実装済み。GeminiとPlacesのキー設定時に実行 |
-| ⑧ 寄り道を追加・削除 | `POST /api/itinerary` 再実行 → Places API・Routes API | Place IDから位置を取り直し、寄り道を含む隣接区間を再計算し必須聖地を残す。「おすすめの寄り道」は食1件・文化1件を優先 | 実装済み |
+| ⑧ 寄り道を追加・削除 | `POST /api/legs` 再計算 → Routes API | 寄り道を聖地の区間内の遠回りが最も少ない位置に入れ、隣接区間を再計算し必須聖地を残す。「おすすめの寄り道」は食1件・文化1件を優先 | 実装済み |
 | ⑨ 結果から地図を開く | Google Maps URLs | 地点・区間をGoogleマップで開く。同じ便が表示される保証はない | 実装済み。Maps URLsにAPIキーは不要 |
 
-`POST /api/itinerary` の入力は `{ workId, region, spotIds, visitDate, availableMinutes }`。レスポンスは `{ course, recommendation, source, notices }` または `{ error }`。サーバーは地点の座標・移動時間をDBから再取得し、クライアントの値を信用しない。`detourIds` には `POST /api/detours` が返したGoogleのPlace IDを最大2件渡す。`POST /api/detours` の入力は `{ workId, region, spotIds | researchSpotIds, visitDate }`（`researchSpotIds` は調査リストの地点）、レスポンスは `{ detours, source, routable }` または `{ error }`。`GOOGLE_ROUTES_API_KEY`、`GOOGLE_PLACES_API_KEY`（未設定時はRoutesのキーを使う。Places API (New) の有効化が必要）、`GEMINI_API_KEY` はサーバー専用とする。寄り道検索の連打制限はプロセス内で1分3回。現在の連打制限はプロセス内の簡易実装（1分5回）であり、公開前に共有ストアを使う制限とGoogle Cloud／Gemini側の課金・利用上限を設定する。
+`POST /api/legs` の入力は `{ points: Array<{ spotId } | { placeId }>, visitDate }`（2～5地点）、レスポンスは `{ legs }`。確認済みの聖地は座標をサーバーの同梱データから取り、クライアントの座標は信用しない。Routes APIが使えないときは、登録済みの区間データ（出典つき）だけを返す。`POST /api/detours` の入力は `{ workId, region, spotIds | researchSpotIds, visitDate }`（`researchSpotIds` は調査リストの地点）、レスポンスは `{ detours, source, routable }` または `{ error }`。`GOOGLE_ROUTES_API_KEY`、`GOOGLE_PLACES_API_KEY`（未設定時はRoutesのキーを使う。Places API (New) の有効化が必要）、`GEMINI_API_KEY` はサーバー専用とする。寄り道検索の連打制限はプロセス内で1分3回。現在の連打制限はプロセス内の簡易実装（1分5回）であり、公開前に共有ストアを使う制限とGoogle Cloud／Gemini側の課金・利用上限を設定する。
 
 Routesの公共交通は代表時刻で検索した概算。対応期間外・地方路線欠落・徒歩経路の歩道情報不足を想定し、実際の乗車・帰着は保証しない。Geminiは計算済み候補の選択のみを担当する。
 
