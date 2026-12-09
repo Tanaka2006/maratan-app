@@ -8,7 +8,8 @@ const oshiWakuSpots = JSON.parse(await readFile(new URL("../app/_data/oshiwaku-s
 
 test("調査リストの全作品・全地域に参考コース用の掲載地点がある", () => {
   assert.equal(works.length, 93);
-  assert.equal(spots.length, 233);
+  // 調査CSVの233件＋館林市の公式ページで確認した「谷越ビル」（以前はファンの発見として登録）
+  assert.equal(spots.length, 234);
   for (const work of works) {
     for (const region of work.regions) {
       assert.ok(spots.some((spot) => spot.workId === work.id && spot.region === region), `${work.title} / ${region}`);

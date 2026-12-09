@@ -2328,5 +2328,15 @@
     "relationship": "ロケ地",
     "sourceUrl": "https://www.okinawastory.jp/news/tourism/4431",
     "sourceStage": "本文記載確認"
+  },
+  {
+    "id": "r_22b83412174c",
+    "workId": "w_b0b4f44d5a0d4e",
+    "name": "谷越ビル",
+    "region": "群馬県・館林市",
+    "granularity": "地点",
+    "relationship": "モデル地・登場風景",
+    "sourceUrl": "https://www.city.tatebayashi.gunma.jp/s060/shisei/010/010/20210215153413.html",
+    "sourceStage": "本文記載確認"
   }
 ]
