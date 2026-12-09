@@ -1,3 +1,4 @@
+import { createRateLimiter, rejectCrossOrigin, serviceUnavailable } from "../../_data/api-guard";
 import { computeLeg, type LegResult } from "../../_data/google-routes";
 import { isPlaceId } from "../../_data/local-detours";
 
@@ -8,21 +9,8 @@ export const runtime = "nodejs";
 
 type Input = { placeIds: string[]; visitDate: string };
 
-const requestTimes = new Map<string, number[]>();
-const LIMIT_PER_MINUTE = 10;
+const rateLimited = createRateLimiter(10);
 
-function rateLimited(ip: string) {
-  const now = Date.now();
-  for (const [key, times] of requestTimes) {
-    const recent = times.filter((time) => now - time < 60_000);
-    if (recent.length) requestTimes.set(key, recent);
-    else requestTimes.delete(key);
-  }
-  const times = requestTimes.get(ip) ?? [];
-  if (times.length >= LIMIT_PER_MINUTE) return true;
-  requestTimes.set(ip, [...times, now]);
-  return false;
-}
 
 function validate(value: unknown): Input | null {
   if (!value || typeof value !== "object") return null;
@@ -33,8 +21,8 @@ function validate(value: unknown): Input | null {
 }
 
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) return Response.json({ error: "許可されていない送信元です。" }, { status: 403 });
+  const crossOrigin = rejectCrossOrigin(request);
+  if (crossOrigin) return crossOrigin;
   let raw: unknown;
   try {
     const body = await request.text();
@@ -43,10 +31,9 @@ export async function POST(request: Request) {
   } catch { return Response.json({ error: "JSON形式で入力してください。" }, { status: 400 }); }
   const input = validate(raw);
   if (!input) return Response.json({ error: "地点と訪問日を確認してください。" }, { status: 400 });
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (rateLimited(ip)) return Response.json({ error: "移動時間の計算回数が多いため、少し待って再試行してください。" }, { status: 429 });
+  if (rateLimited(request)) return Response.json({ error: "移動時間の計算回数が多いため、少し待って再試行してください。" }, { status: 429 });
   const key = process.env.GOOGLE_ROUTES_API_KEY;
-  if (!key) return Response.json({ error: "移動時間を計算する設定がありません。" }, { status: 503 });
+  if (!key) return serviceUnavailable("移動時間の計算", "GOOGLE_ROUTES_API_KEY が未設定");
   const legs: Array<LegResult | null> = await Promise.all(input.placeIds.slice(0, -1).map((placeId, index) =>
     computeLeg({ placeId }, { placeId: input.placeIds[index + 1] }, input.visitDate, key)));
   return Response.json({ legs }, { headers: { "Cache-Control": "no-store" } });

@@ -6,6 +6,8 @@
   --orange-wash: #fffaf6;
   --orange: #ef6d24;
   --orange-deep: #b8460f;
+  /* 白い文字をのせるボタン用。#ef6d24 だと白文字とのコントラストが約3:1で、WCAG AA（4.5:1）に届かないため少し濃くする */
+  --orange-action: #c44e12;
   --ink: #2d2926;
   --muted: #625a55;
   --line: #ece5df;
@@ -21,12 +23,14 @@
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; background: var(--paper); }
-body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-geist-sans), "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif; line-height: 1.6; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif; font-weight: 500; line-height: 1.6; }
 button, input, select { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { color: inherit; }
 a { color: inherit; }
-h1, h2, h3 { font-weight: 800; line-height: 1.35; }
+h1, h2, h3 { font-weight: 900; line-height: 1.35; }
+/* 日本語の見出しを、単語（文節）の途中で折り返さない */
+h1, h2, h3, .lead { word-break: auto-phrase; }
 :focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 .app-shell { background: #fff; display: flex; flex-direction: column; min-height: 100vh; }
 main { flex: 1; }
@@ -60,7 +64,7 @@ main { flex: 1; }
 .stop-number { align-items: center; background: var(--orange); border-radius: 50%; color: #fff; display: inline-flex; flex: 0 0 auto; font-size: 13px; font-weight: 800; height: 28px; justify-content: center; width: 28px; }
 
 .primary-button, .secondary-button { align-items: center; border: 0; border-radius: 12px; cursor: pointer; display: inline-flex; font-size: 15px; font-weight: 800; gap: 7px; justify-content: center; min-height: 52px; padding: 0 24px; text-decoration: none; transition: background .2s ease; }
-.primary-button { background: var(--orange); color: #fff; }
+.primary-button { background: var(--orange-action); color: #fff; }
 .primary-button:hover:not(:disabled) { background: var(--orange-deep); }
 .primary-button:disabled { background: #ddd6d1; color: #7d746e; cursor: not-allowed; }
 .secondary-button { background: #fff; border: 1px solid var(--orange-soft); color: var(--orange-deep); margin-top: 4px; }
@@ -90,11 +94,15 @@ main { flex: 1; }
 .search-field:focus-within { border-color: var(--orange); box-shadow: 0 0 0 4px rgba(248,194,160,.3); }
 .search-field svg { color: #8f857e; flex: 0 0 auto; }
 .search-field input { background: transparent; border: 0; color: var(--ink); font-size: 16px; height: 52px; outline: none; width: 100%; }
-.search-field input::placeholder { color: #9a918b; }
+.search-field input::placeholder { color: #8a817b; }
+/* 検索欄の「×」をブラウザ標準の青ではなく、サイトの色にそろえる */
+.search-field input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; background: var(--muted); cursor: pointer; height: 16px; width: 16px;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6L6 18' stroke='black' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6L6 18' stroke='black' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
 .genre-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .genre-filters button { background: #fff; border: 1px solid var(--line-strong); border-radius: 999px; color: #574e48; cursor: pointer; font-size: 14px; font-weight: 700; min-height: 40px; padding: 6px 18px; }
 .genre-filters button:hover { border-color: var(--orange); color: var(--orange-deep); }
-.genre-filters button.is-active { background: var(--orange); border-color: var(--orange); color: #fff; }
+.genre-filters button.is-active { background: var(--orange-action); border-color: var(--orange-action); color: #fff; }
 
 .research-section { margin-top: 44px; }
 .list-heading { align-items: baseline; display: flex; gap: 12px; justify-content: space-between; margin-bottom: 10px; }
@@ -252,11 +260,16 @@ main { flex: 1; }
 .caution-note strong { margin-right: 8px; }
 
 /* フッター */
-footer { align-items: center; background: #2e2926; color: #fff; display: flex; gap: 16px; justify-content: space-between; min-height: 100px; padding: 24px max(20px, calc((100vw - 1160px) / 2)); }
-footer > div { align-items: center; display: flex; gap: 8px; }
+footer { background: #2e2926; color: #fff; padding: 36px max(20px, calc((100vw - 1160px) / 2)) 28px; }
+.footer-inner { display: grid; gap: 24px 40px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); }
+.footer-brand > div { align-items: center; display: flex; gap: 8px; }
 footer img { background: #fff; border-radius: 9px; height: 34px; object-fit: contain; width: 38px; }
-footer p { color: #e0d8d3; font-size: 13px; margin: 0; }
-footer small { color: #cfc6c0; font-size: 12px; }
+footer p { color: #e0d8d3; font-size: 13px; line-height: 1.8; margin: 8px 0 0; }
+footer h2 { color: #fff; font-size: 13px; letter-spacing: .04em; margin: 0 0 8px; }
+footer ul { display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; }
+footer li, footer li a { color: #e0d8d3; font-size: 13px; line-height: 1.7; }
+footer li a:hover { color: #fff; }
+footer small { border-top: 1px solid #4a433f; color: #cfc6c0; display: block; font-size: 12px; margin-top: 24px; padding-top: 16px; }
 
 @media (max-width: 900px) {
   .research-grid { grid-template-columns: 1fr 1fr; }
@@ -268,9 +281,9 @@ footer small { color: #cfc6c0; font-size: 12px; }
   .app-header { padding: 0 16px; }
   .brand small { display: none; }
   .screen-section { padding: 28px 16px 64px; }
-  .intro-section { padding-top: 36px; }
-  .intro-section > h1 { font-size: 34px; }
-  .lead { font-size: 15px; margin: 16px 0 24px; }
+  .intro-section { padding-top: 24px; }
+  .intro-section > h1 { font-size: 28px; }
+  .lead { font-size: 14px; line-height: 1.8; margin: 12px 0 18px; }
   .search-panel { display: block; padding: 16px; }
   .search-panel > label { display: block; margin-bottom: 10px; }
   .research-section { margin-top: 36px; }
@@ -284,7 +297,8 @@ footer small { color: #cfc6c0; font-size: 12px; }
   .verified-course-form, .verified-course-result, .verified-detours { padding: 18px 16px; }
   .verified-course-fields label { min-width: 0; width: 100%; }
   .verified-course-form .primary-button { width: 100%; }
-  footer { align-items: flex-start; flex-direction: column; gap: 8px; padding: 22px 16px; }
+  footer { padding: 28px 16px 24px; }
+  .footer-inner { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
@@ -397,13 +411,14 @@ footer small { color: #cfc6c0; font-size: 12px; }
 .search-mode-tabs button { background: transparent; border: 0; border-radius: 999px; color: var(--muted); cursor: pointer; font-size: 14px; font-weight: 800; min-height: 40px; padding: 6px 18px; }
 .search-mode-tabs button.is-active { background: #fff; box-shadow: var(--shadow-sm); color: var(--orange-deep); }
 .detour-search-section { margin-bottom: 8px; }
-.detour-search-form { background: #fff; margin-bottom: 18px; }
-.detour-search-form button { background: var(--orange); border: 0; border-radius: 10px; color: #fff; cursor: pointer; flex: 0 0 auto; font-size: 14px; font-weight: 800; min-height: 40px; padding: 0 16px; }
+.detour-search-form { background: #fff; padding-right: 6px; }
+.detour-search-section .research-grid, .detour-search-section .search-empty { margin-top: 18px; }
+.detour-search-form button { background: var(--orange-action); border: 0; border-radius: 10px; color: #fff; cursor: pointer; flex: 0 0 auto; font-size: 14px; font-weight: 800; min-height: 40px; padding: 0 16px; }
 .detour-search-form button:disabled { background: #ddd6d1; color: #7d746e; cursor: not-allowed; }
 .detour-result .work-version { align-items: center; display: flex; gap: 8px; }
 .detour-result-text { color: #4f4640; font-size: 14px; line-height: 1.7; margin: 6px 0 0; }
 .sr-only { border: 0; clip: rect(0 0 0 0); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; white-space: nowrap; width: 1px; }
-.example-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: -8px 0 8px; }
+.example-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .example-chips button { background: #fff; border: 1px solid var(--line-strong); border-radius: 999px; color: #574e48; cursor: pointer; font-size: 13px; font-weight: 700; min-height: 34px; padding: 4px 14px; }
 .example-chips button:hover:not(:disabled) { border-color: var(--orange); color: var(--orange-deep); }
 .detour-search-section > .field-hint { margin: 0 0 16px; }
@@ -419,6 +434,42 @@ footer small { color: #cfc6c0; font-size: 12px; }
 .research-course-result .share-course .secondary-button { width: 100%; }
 .not-found-page { margin: 0 auto; max-width: 560px; padding: 80px 20px; text-align: center; }
 .not-found-page h1 { font-size: 26px; margin: 0 0 10px; }
-.not-found-page p { color: var(--muted); line-height: 1.8; }
+.not-found-page p { color: var(--muted); line-height: 1.8; margin: 0 0 24px; }
+.not-found-brand { align-items: center; color: var(--ink); display: inline-flex; flex-direction: column; font-size: 15px; font-weight: 900; gap: 4px; margin-bottom: 28px; text-decoration: none; }
+.not-found-brand img { height: 50px; object-fit: contain; width: 56px; }
 .plan-summary b { white-space: nowrap; }
 .research-course-result { scroll-margin-top: 84px; }
+.research-map { margin-top: 18px; }
+.work-parts { display: grid; gap: 12px; margin-top: auto; padding-top: 14px; }
+.work-parts .region-buttons { margin-top: 0; padding-top: 0; }
+.work-part-label { color: var(--muted); font-size: 12px; font-weight: 800; margin: 0 0 6px; }
+
+.stop-number { background: var(--orange-action); }
+.detour-search-section > .field-hint { margin-top: 12px; }
+/* ファンが見つけた聖地（非公式） */
+.spot-tag.is-unofficial { background: #f1ecfb; color: #5b3fa3; }
+.spot-credit { color: var(--muted); display: block; flex-basis: 100%; font-size: 12px; font-weight: 500; margin-left: 34px; }
+.spot-select-text .spot-tag { margin-left: 6px; vertical-align: 2px; }
+.submit-hint a { color: var(--orange-deep); font-weight: 700; }
+.plan-stop-name .spot-tag { margin-left: 6px; vertical-align: 2px; }
+/* 地域から探す */
+@media (max-width: 620px) {
+  .search-mode-tabs { border-radius: 16px; display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+  .search-mode-tabs button { border-radius: 12px; font-size: 12px; padding: 6px 2px; white-space: nowrap; }
+}
+.region-panel { display: block; }
+.region-panel h2 { font-size: 15px; margin: 0 0 12px; }
+.prefecture-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.prefecture-chips button { align-items: center; background: #fff; border: 1px solid var(--line-strong); border-radius: 999px; color: #574e48; cursor: pointer; display: inline-flex; font-size: 14px; font-weight: 700; gap: 6px; min-height: 40px; padding: 6px 14px; }
+.prefecture-chips button small { background: var(--orange-pale); border-radius: 999px; color: var(--orange-deep); font-size: 11px; font-weight: 800; min-width: 20px; padding: 1px 6px; text-align: center; }
+.prefecture-chips button:hover { border-color: var(--orange); color: var(--orange-deep); }
+.prefecture-chips button.is-active { background: var(--orange-action); border-color: var(--orange-action); color: #fff; }
+.prefecture-chips button.is-active small { background: rgba(255,255,255,.25); color: #fff; }
+.region-browser > .field-hint { margin: 14px 0 16px; }
+.town-summary { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+.town-work { align-items: flex-start; flex-direction: column; gap: 0; text-align: left; }
+.town-work small { color: var(--muted); font-size: 12px; font-weight: 500; }
+.town-food { margin-top: 12px; text-align: left; }
+.prefecture-select { background: #fff; border: 1px solid var(--line-strong); border-radius: 12px; color: var(--ink); display: none; font-size: 16px; height: 48px; padding: 0 12px; width: 100%; }
+@media (max-width: 620px) { .prefecture-select { display: block; } .prefecture-chips { display: none; } }
+.search-mode-tabs { scroll-margin-top: 84px; }

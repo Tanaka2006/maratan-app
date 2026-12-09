@@ -11,6 +11,7 @@
     "check:apis": "node scripts/check-apis.mjs"
   },
   "dependencies": {
+    "@fontsource/zen-maru-gothic": "^5.3.2",
     "next": "16.3.5",
     "react": "19.2.8",
     "react-dom": "19.2.8"

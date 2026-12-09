@@ -1,0 +1,65 @@
+name: 聖地の情報を送る
+description: 作品の舞台・ロケ地になった場所を教えてください。ファンの発見は「非公式」として、見つけた人の投稿を出典にしてクレジットします。
+title: "聖地の情報："
+labels: ["聖地の情報"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        まちぽでは、作品の公式や自治体が発表していない聖地も、**見つけた人の発信（SNSの投稿・ブログなど）を出典にして「非公式」として**のせています。
+        いただいた情報は運営が確認してから掲載します。すべてを掲載できるとは限りません。
+  - type: input
+    id: work
+    attributes:
+      label: 作品名
+      description: シリーズ・期・劇場版などがあれば一緒に書いてください。
+      placeholder: 例：君の名は。
+    validations:
+      required: true
+  - type: input
+    id: region
+    attributes:
+      label: 地域（都道府県・市区町村）
+      placeholder: 例：岐阜県・飛騨市
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: 場所の名前
+      description: 施設名・駅名・通りの名前など。分かれば Google マップのリンクも書いてください。
+      placeholder: 例：飛騨古川駅の跨線橋
+    validations:
+      required: true
+  - type: textarea
+    id: scene
+    attributes:
+      label: 作品のどの場面か
+      placeholder: 例：主人公が駅のホームを見下ろす場面（第◯話・◯分ごろ）
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: 出典（見つけた人の投稿・ブログ、または公式の発表の URL）
+      placeholder: https://
+    validations:
+      required: true
+  - type: input
+    id: discoverer
+    attributes:
+      label: クレジットに出す、見つけた人の表示名
+      description: 例：@handle。公式の発表なら空欄でかまいません。
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: 確認
+      options:
+        - label: 自分の投稿である、または投稿した人に「まちぽに出典として掲載すること」の許可をもらっています（公式の発表の場合は不要）
+        - label: 学校・住宅・私有地の敷地の中ではありません（または、許可なく立ち入らないよう注意書きが必要な場所だと書きました）
+          required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 注意点・そのほか
+      description: 立ち入りの注意、撮影時のマナー、見学できる時間など。

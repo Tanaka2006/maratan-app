@@ -1,0 +1,603 @@
+{
+ "_note": "ファンが見つけて発信した聖地（非公式）。sourceUrl は見つけた人が公開している投稿・ブログの URL、discoverer.name は画面に出す表示名（ブログ名など）。文章や写真は転載せず、リンクとクレジットだけで紹介する。relationship（作品では）は投稿の内容をもとに独自に書く。投稿者から訂正・削除の依頼があればすぐに直す。追加手順は docs/research-csv-import.md。",
+ "works": [],
+ "spots": [
+  {
+   "id": "fan_mimisuma-konpiragu",
+   "workId": "w_e1a48272cf20fe",
+   "name": "金比羅宮",
+   "region": "東京都・多摩市",
+   "granularity": "地点",
+   "relationship": "杉村が雫に想いを伝える神社のモデル",
+   "sourceUrl": "https://btsoken.hatenablog.com/entry/20150506/1430915892",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "舞台探訪総研",
+    "url": "https://btsoken.hatenablog.com/"
+   }
+  },
+  {
+   "id": "fan_mimisuma-irohazaka-sakura-park",
+   "workId": "w_e1a48272cf20fe",
+   "name": "いろは坂桜公園",
+   "region": "東京都・多摩市",
+   "granularity": "地点",
+   "relationship": "雫の父が勤める図書館がある場所という設定の公園",
+   "sourceUrl": "https://ameblo.jp/yuusuke1023/entry-12373966357.html",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "鈴木悠介オフィシャルブログ"
+   }
+  },
+  {
+   "id": "fan_mimisuma-kasumigaseki-bridge",
+   "workId": "w_e1a48272cf20fe",
+   "name": "霞ヶ関橋",
+   "region": "東京都・多摩市",
+   "granularity": "地点",
+   "relationship": "駅からいろは坂へ向かう途中、作中の風景として登場する大栗川の橋",
+   "sourceUrl": "https://ameblo.jp/yuusuke1023/entry-12373966357.html",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "鈴木悠介オフィシャルブログ"
+   }
+  },
+  {
+   "id": "fan_mimisuma-irohazaka-dori",
+   "workId": "w_e1a48272cf20fe",
+   "name": "いろは坂通り",
+   "region": "東京都・多摩市",
+   "granularity": "地区",
+   "relationship": "図書館へ向かう、ヘアピンカーブの続く坂道",
+   "sourceUrl": "https://note.com/kurog9696/n/n0d514f33b65d",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "くろにゃん",
+    "url": "https://note.com/kurog9696"
+   }
+  },
+  {
+   "id": "fan_mimisuma-sakuragaoka-rotary",
+   "workId": "w_e1a48272cf20fe",
+   "name": "桜ヶ丘ロータリー",
+   "region": "東京都・多摩市",
+   "granularity": "地点",
+   "relationship": "ムーンを追った雫がたどり着く、地球屋の前のロータリー",
+   "sourceUrl": "https://ameblo.jp/sho-anime-life/entry-12244246431.html",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "あにめも ～SHOの聖地巡礼日記～"
+   }
+  },
+  {
+   "id": "fan_yuri-karatsu-station",
+   "workId": "w_cde70fdf82d150",
+   "name": "唐津駅",
+   "region": "佐賀県・唐津市",
+   "granularity": "地点",
+   "relationship": "勇利が長谷津に帰ってくる駅（長谷津駅）のモデル",
+   "sourceUrl": "https://ameblo.jp/taiyaki3140/entry-12211293156.html",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "平焼き（仮面の探訪記）"
+   }
+  },
+  {
+   "id": "fan_yuri-kyomachi-arcade",
+   "workId": "w_cde70fdf82d150",
+   "name": "京町アーケード",
+   "region": "佐賀県・唐津市",
+   "granularity": "地点",
+   "relationship": "ユリオが虎のTシャツを買う商店街",
+   "sourceUrl": "https://ameblo.jp/taiyaki3140/entry-12210391238.html",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "平焼き（仮面の探訪記）"
+   }
+  },
+  {
+   "id": "fan_yuri-mikaeri-falls",
+   "workId": "w_cde70fdf82d150",
+   "name": "見帰りの滝",
+   "region": "佐賀県・唐津市",
+   "granularity": "地点",
+   "relationship": "勇利とユリオが滝行をする滝のモデル（唐津市相知町）",
+   "sourceUrl": "https://ameblo.jp/taiyaki3140/entry-12216701149.html",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "平焼き（仮面の探訪記）"
+   }
+  },
+  {
+   "id": "fan_yuri-kagamiyama-onsen",
+   "workId": "w_cde70fdf82d150",
+   "name": "鏡山温泉茶屋",
+   "region": "佐賀県・唐津市",
+   "granularity": "地点",
+   "relationship": "勇利の実家「ゆ～とぴあかつき」の舞台",
+   "sourceUrl": "https://note.com/oasissk/n/n0d3a9275d63a",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "サカイ コウタ",
+    "url": "https://note.com/oasissk"
+   }
+  },
+  {
+   "id": "fan_yorimoi-tatebayashi-station",
+   "workId": "w_b0b4f44d5a0d4e",
+   "name": "館林駅",
+   "region": "群馬県・館林市",
+   "granularity": "地点",
+   "relationship": "キマリの最寄り駅として外観やホームが登場",
+   "sourceUrl": "https://ameblo.jp/sukhoi31/entry-12656066418.html",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "気まぐれに気の向くままに"
+   }
+  },
+  {
+   "id": "fan_yorimoi-morinjimae-station",
+   "workId": "w_b0b4f44d5a0d4e",
+   "name": "茂林寺前駅",
+   "region": "群馬県・館林市",
+   "granularity": "地点",
+   "relationship": "第3話の名言「軽く死ねますね」が生まれた駅前",
+   "sourceUrl": "https://tsurumauy.hatenablog.com/entry/2020/09/22/210701",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "つるまうかく",
+    "url": "https://tsurumauy.hatenablog.com/"
+   }
+  },
+  {
+   "id": "fan_yorimoi-tanikoshi-building",
+   "workId": "w_b0b4f44d5a0d4e",
+   "name": "谷越ビル",
+   "region": "群馬県・館林市",
+   "granularity": "地点",
+   "relationship": "キマリと日向のバイト先として登場するビル（外観のみ）",
+   "sourceUrl": "https://seisyun18gogogo.hatenablog.com/entry/2018/06/13/175635",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "どーどーのアニメ聖地巡礼日記",
+    "url": "https://seisyun18gogogo.hatenablog.com/"
+   }
+  },
+  {
+   "id": "fan_yorimoi-cafe-de-stael",
+   "workId": "w_b0b4f44d5a0d4e",
+   "name": "カフェ・ド・スタール",
+   "region": "群馬県・館林市",
+   "granularity": "地点",
+   "relationship": "めぐっちゃんの安らぎスポットとして登場する駅前の喫茶店",
+   "sourceUrl": "https://xckb.hatenablog.com/entry/2018/07/26/202433",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "xckb的雑記帳",
+    "url": "https://xckb.hatenablog.com/"
+   }
+  },
+  {
+   "id": "fan_luckystar-miyamae-bridge",
+   "workId": "w_57c71c259d1a53",
+   "name": "宮前橋",
+   "region": "埼玉県・久喜市",
+   "granularity": "地点",
+   "relationship": "かがみとつかさが登下校で渡る橋",
+   "sourceUrl": "https://note.com/agrc/n/n40f03c4dd6d1",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "中央大学アニメ・ゲーム研究会",
+    "url": "https://note.com/agrc"
+   }
+  },
+  {
+   "id": "fan_kiminona-ajidokoro-furukawa",
+   "workId": "w_acbf524039d3e2",
+   "name": "味処古川",
+   "region": "岐阜県・飛騨市",
+   "granularity": "地点",
+   "relationship": "奥寺先輩と司が五平餅を食べるお店",
+   "sourceUrl": "https://ameblo.jp/kingkazu1977/entry-12632102211.html",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "オートバイとラーメンと私"
+   }
+  },
+  {
+   "id": "fan_summerwars-ueda-station",
+   "workId": "w_260ac5bdef91d7",
+   "name": "上田駅",
+   "region": "長野県・上田市",
+   "granularity": "地点",
+   "relationship": "健二と夏希が降り立つ、物語の入り口の駅",
+   "sourceUrl": "https://ameblo.jp/d9nchan/entry-12922714651.html",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "d9nchanのブログ"
+   }
+  },
+  {
+   "id": "fan_render-kojima-ichi-shoten",
+   "workId": "w_ddeeef2d11934b",
+   "name": "小嶋一商店",
+   "region": "和歌山県・和歌山市",
+   "granularity": "地点",
+   "relationship": "作中の「コバマート」のモデル（加太）",
+   "sourceUrl": "https://note.com/anime_kyojin912/n/n44ab7d0be8d5",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "てんくず",
+    "url": "https://note.com/anime_kyojin912"
+   }
+  },
+  {
+   "id": "fan_belle-nishinotani-bus-stop",
+   "workId": "w_3b3cdaf9bff7ce",
+   "name": "西の谷第二バス停",
+   "region": "高知県・いの町",
+   "granularity": "地点",
+   "relationship": "すずが利用するバス停として登場",
+   "sourceUrl": "https://4travel.jp/travelogue/11851831",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "カブト虫さん（フォートラベル）"
+   }
+  },
+  {
+   "id": "fan_iroduku-mizubenomori-park",
+   "workId": "w_6305e34a073c04",
+   "name": "長崎水辺の森公園",
+   "region": "長崎県・長崎市",
+   "granularity": "地点",
+   "relationship": "試験勉強をする胡桃と千草が会う場所",
+   "sourceUrl": "https://orangepen.hatenablog.jp/entry/2023/03/04/181929",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "今世いとおかし探検隊",
+    "url": "https://orangepen.hatenablog.jp/"
+   }
+  },
+  {
+   "id": "fan_iroduku-megane-bridge",
+   "workId": "w_6305e34a073c04",
+   "name": "眼鏡橋",
+   "region": "長崎県・長崎市",
+   "granularity": "地点",
+   "relationship": "瞳美と将が写真の練習で訪れる場所",
+   "sourceUrl": "https://orangepen.hatenablog.jp/entry/2023/03/04/181929",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "今世いとおかし探検隊",
+    "url": "https://orangepen.hatenablog.jp/"
+   }
+  },
+  {
+   "id": "fan_iroduku-kinenzaka",
+   "workId": "w_6305e34a073c04",
+   "name": "祈念坂",
+   "region": "長崎県・長崎市",
+   "granularity": "地点",
+   "relationship": "写真美術部のみんなで撮影をする坂",
+   "sourceUrl": "https://orangepen.hatenablog.jp/entry/2023/03/04/181929",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "今世いとおかし探検隊",
+    "url": "https://orangepen.hatenablog.jp/"
+   }
+  },
+  {
+   "id": "fan_iroduku-glover-dori",
+   "workId": "w_6305e34a073c04",
+   "name": "グラバー通り",
+   "region": "長崎県・長崎市",
+   "granularity": "地区",
+   "relationship": "オープニングで瞳美が走る通り",
+   "sourceUrl": "https://seisyun18gogogo.hatenablog.com/entry/2018/11/02/005420",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "どーどーのアニメ聖地巡礼日記",
+    "url": "https://seisyun18gogogo.hatenablog.com/"
+   }
+  },
+  {
+   "id": "fan_iroduku-izumo-park",
+   "workId": "w_6305e34a073c04",
+   "name": "出雲近隣公園",
+   "region": "長崎県・長崎市",
+   "granularity": "地点",
+   "relationship": "瞳美が唯翔からアズライトを返してもらう場所、最終話で未来へ送り出される場所",
+   "sourceUrl": "https://acty217.hatenablog.com/entry/2023/01/31/163021",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "あくてい雑記",
+    "url": "https://acty217.hatenablog.com/"
+   }
+  },
+  {
+   "id": "fan_iroduku-oranda-bridge",
+   "workId": "w_6305e34a073c04",
+   "name": "おらんだ橋",
+   "region": "長崎県・長崎市",
+   "granularity": "地点",
+   "relationship": "第8話で瞳美と琥珀が話をする橋（新地中華街電停のそば）",
+   "sourceUrl": "https://astral01.hatenablog.com/entry/2018/12/01/014934",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "アストラルのつれづれ旅日記",
+    "url": "https://astral01.hatenablog.com/"
+   }
+  },
+  {
+   "id": "fan_iroduku-nabekanmuriyama-park",
+   "workId": "w_6305e34a073c04",
+   "name": "鍋冠山公園",
+   "region": "長崎県・長崎市",
+   "granularity": "地点",
+   "relationship": "作中のカットと見比べられる展望台（夜景と朝の景色）",
+   "sourceUrl": "https://ameblo.jp/sho-anime-life/entry-12416940371.html",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "あにめも ～SHOの聖地巡礼日記～"
+   }
+  },
+  {
+   "id": "fan_natsume-tengu-bridge",
+   "workId": "w_df056e311cd472",
+   "name": "天狗橋",
+   "region": "熊本県・人吉・球磨地域",
+   "granularity": "地点",
+   "relationship": "夏目の登下校で中級妖怪が送り迎えする橋（人吉市）",
+   "sourceUrl": "https://yoimachituki2.hatenablog.com/entry/20180419/1524063600",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "旅空をめぐる宵待月",
+    "url": "https://yoimachituki2.hatenablog.com/"
+   }
+  },
+  {
+   "id": "fan_natsume-okoba-station",
+   "workId": "w_df056e311cd472",
+   "name": "大畑駅",
+   "region": "熊本県・人吉・球磨地域",
+   "granularity": "地点",
+   "relationship": "子狐が列車に乗る駅など、何度も登場する肥薩線の駅（人吉市）",
+   "sourceUrl": "https://yoimachituki2.hatenablog.com/entry/20180509/1525791600",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "旅空をめぐる宵待月",
+    "url": "https://yoimachituki2.hatenablog.com/"
+   }
+  },
+  {
+   "id": "fan_natsume-hitoyoshi-station",
+   "workId": "w_df056e311cd472",
+   "name": "人吉駅",
+   "region": "熊本県・人吉・球磨地域",
+   "granularity": "地点",
+   "relationship": "作中の「何樫駅」の改札口やホームの参考になった駅",
+   "sourceUrl": "https://yoimachituki2.hatenablog.com/entry/20180517/1526482800",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "旅空をめぐる宵待月",
+    "url": "https://yoimachituki2.hatenablog.com/"
+   }
+  },
+  {
+   "id": "fan_natsume-tamachi-tenmangu",
+   "workId": "w_df056e311cd472",
+   "name": "田町菅原天満宮",
+   "region": "熊本県・人吉・球磨地域",
+   "granularity": "地点",
+   "relationship": "『続 夏目友人帳』オープニングに登場する神社（人吉市）",
+   "sourceUrl": "https://yoimachituki2.hatenablog.com/entry/2011/11/26/090513",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "旅空をめぐる宵待月",
+    "url": "https://yoimachituki2.hatenablog.com/"
+   }
+  },
+  {
+   "id": "fan_natsume-hareyama-bus-stop",
+   "workId": "w_df056e311cd472",
+   "name": "晴山バス停",
+   "region": "熊本県・人吉・球磨地域",
+   "granularity": "地点",
+   "relationship": "2期オープニングで田沼と中級妖怪が登場するバス停（相良村）",
+   "sourceUrl": "https://blog.goo.ne.jp/tio1006rs/e/2d5c2a2e0aca62ec34ed476afb4273b9",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "tege tege日記"
+   }
+  },
+  {
+   "id": "fan_uzaki-hakuto-shrine",
+   "workId": "w_fca3c0ec7c5c9e",
+   "name": "白兎神社",
+   "region": "鳥取県・鳥取市",
+   "granularity": "地点",
+   "relationship": "第10話の鳥取旅行で一行が訪れる神社",
+   "sourceUrl": "https://kimamanidance.hatenablog.com/entry/2021/05/17/180000",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "気ままにダンス。",
+    "url": "https://kimamanidance.hatenablog.com/"
+   }
+  },
+  {
+   "id": "fan_uzaki-tottori-airport",
+   "workId": "w_fca3c0ec7c5c9e",
+   "name": "鳥取砂丘コナン空港",
+   "region": "鳥取県・鳥取市",
+   "granularity": "地点",
+   "relationship": "第10話で桜井と宇崎ちゃんが降り立つ空港",
+   "sourceUrl": "https://kimamanidance.hatenablog.com/entry/2021/05/14/180000",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "気ままにダンス。",
+    "url": "https://kimamanidance.hatenablog.com/"
+   }
+  },
+  {
+   "id": "fan_maimai-hofu-station",
+   "workId": "w_549e5dcc5507e8",
+   "name": "防府駅",
+   "region": "山口県・防府市",
+   "granularity": "地点",
+   "relationship": "貴伊子が列車から降り立つ旧三田尻駅（現在の防府駅前）",
+   "sourceUrl": "https://blog.goo.ne.jp/biting_angle/e/66114067b3b6b831cf29404de647d108",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "Biting Angle"
+   }
+  },
+  {
+   "id": "fan_maimai-hofu-tenmangu",
+   "workId": "w_549e5dcc5507e8",
+   "name": "防府天満宮",
+   "region": "山口県・防府市",
+   "granularity": "地点",
+   "relationship": "新子たちが長い石段を駆け上がり、境内で遊ぶ場面",
+   "sourceUrl": "https://ameblo.jp/hirottam/entry-12090237054.html",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "ルキア視点で綴るブログ"
+   }
+  },
+  {
+   "id": "fan_maimai-sabajinja",
+   "workId": "w_549e5dcc5507e8",
+   "name": "佐波神社",
+   "region": "山口県・防府市",
+   "granularity": "地点",
+   "relationship": "新子の家のすぐ裏手にある氏神様",
+   "sourceUrl": "https://ameblo.jp/hirottam/entry-12090237054.html",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "ルキア視点で綴るブログ"
+   }
+  },
+  {
+   "id": "fan_maimai-suo-kokuga",
+   "workId": "w_549e5dcc5507e8",
+   "name": "周防国衙跡",
+   "region": "山口県・防府市",
+   "granularity": "地区",
+   "relationship": "新子が千年前の都を思い描く、国衙跡の田園",
+   "sourceUrl": "https://ameblo.jp/guambal/entry-12344641233.html",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "想像力と映画の楽しいカンケイ！"
+   }
+  },
+  {
+   "id": "fan_iroha-hakuunro-ato",
+   "workId": "w_395a92281c2f9a",
+   "name": "湯涌温泉 中の園地（白雲楼跡地）",
+   "region": "石川県・金沢市",
+   "granularity": "地点",
+   "relationship": "喜翆荘のモデルとなった白雲楼ホテルの跡地（現在は公園）",
+   "sourceUrl": "https://kimamanidance.hatenablog.com/entry/2024/01/13/180000",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "気ままにダンス。",
+    "url": "https://kimamanidance.hatenablog.com/"
+   }
+  },
+  {
+   "id": "fan_iroha-gyokusenko",
+   "workId": "w_395a92281c2f9a",
+   "name": "玉泉湖",
+   "region": "石川県・金沢市",
+   "granularity": "地点",
+   "relationship": "湯涌温泉のいちばん奥にある、作中に登場する湖",
+   "sourceUrl": "https://setagoto.hatenablog.com/entry/2020/11/18/190000",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "瀨田のひとりごと",
+    "url": "https://setagoto.hatenablog.com/"
+   }
+  },
+  {
+   "id": "fan_iroha-hyakurakuso",
+   "workId": "w_395a92281c2f9a",
+   "name": "百楽荘彩心",
+   "region": "石川県・金沢市",
+   "granularity": "地点",
+   "relationship": "結名の実家・福屋旅館のモデルとなった旅館（外観）",
+   "sourceUrl": "https://setagoto.hatenablog.com/entry/2020/11/06/180000",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "瀨田のひとりごと",
+    "url": "https://setagoto.hatenablog.com/"
+   }
+  },
+  {
+   "id": "fan_omohide-takase-station",
+   "workId": "w_b620bd6dfb2b3f",
+   "name": "高瀬駅",
+   "region": "山形県・山形市",
+   "granularity": "地点",
+   "relationship": "エンディングでタエ子が仙台行きの電車に乗り込むホーム",
+   "sourceUrl": "https://4travel.jp/travelogue/10077107",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "むんさん（フォートラベル）"
+   }
+  },
+  {
+   "id": "fan_omohide-chitose-bridge",
+   "workId": "w_b620bd6dfb2b3f",
+   "name": "千歳橋",
+   "region": "山形県・山形市",
+   "granularity": "地点",
+   "relationship": "トシオの車で山形駅から高瀬へ向かう道中に登場する橋",
+   "sourceUrl": "https://ameblo.jp/sakai-takamasa/entry-10296442023.html",
+   "sourceStage": "ファン発見",
+   "sourceKind": "unofficial",
+   "discoverer": {
+    "name": "さかい（アメブロ）"
+   }
+  }
+ ]
+}

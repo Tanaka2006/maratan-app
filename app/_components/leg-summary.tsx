@@ -1,13 +1,8 @@
+import { formatMinutes as duration } from "../_data/format";
 import { modeLabel, showAlternative, type LegOption } from "../_data/transit-label";
 
 type Leg = LegOption & { walkingMeters?: number | null; fareYen?: number | null; alternative?: LegOption | null };
 
-function duration(total: number) {
-  const hours = Math.floor(total / 60);
-  const minutes = total % 60;
-  if (!hours) return `${minutes}分`;
-  return minutes ? `${hours}時間${minutes}分` : `${hours}時間`;
-}
 
 function distance(meters: number) {
   return meters >= 1000 ? `${(meters / 1000).toFixed(1)}km` : `${Math.round(meters / 10) * 10}m`;

@@ -1,0 +1,23 @@
+name: CI
+
+# プルリクエストと main への push ごとに、lint・型チェック・テスト・ビルドを自動で実行する。
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      # LayoutProps などの型は next build（typegen）で作られるので、型チェックはビルドに含める
+      - run: npm run build

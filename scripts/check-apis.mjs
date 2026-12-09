@@ -39,11 +39,6 @@ async function json(response) {
   return body;
 }
 
-await check("Supabase（作品・聖地DB）", ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"], async () => {
-  const rows = await json(await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/verified_seichi_spots?select=id&limit=1000`, { headers: { apikey: env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY } }));
-  return `確認済み聖地 ${rows.length} 件`;
-});
-
 await check("Places API (New)（寄り道の確認・地点の位置）", placesKey ? [] : ["GOOGLE_PLACES_API_KEY"], async () => {
   const data = await json(await fetch("https://places.googleapis.com/v1/places:searchText", {
     method: "POST",
